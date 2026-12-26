@@ -77,7 +77,7 @@ function saveSeed(seed) {
   try { localStorage.setItem('longroad.seed', seed); } catch (e) { /* storage unavailable */ }
 }
 
-const { invalidate, resize, zoomAt, stepZoom, centerOn, repaintFog } = createMapView({
+const { invalidate, resize, zoomAt, stepZoom, centerOn, repaintFog, glide } = createMapView({
   canvas, stage, state,
   getGame: () => game,
   onTap: (x, y) => tap(x, y),
@@ -133,13 +133,15 @@ function select(i) {
 }
 
 $('card-close').addEventListener('click', () => select(-1));
-$('zin').addEventListener('click', () => stepZoom(1));
-$('zout').addEventListener('click', () => stepZoom(-1));
+$('zin').addEventListener('click', () => glide(() => stepZoom(1)));
+$('zout').addEventListener('click', () => glide(() => stepZoom(-1)));
 $('home').addEventListener('click', () => {
   if (!game) return;
   state.follow = true;
-  zoomAt(0, 0, LEVELS[DEFAULT_LEVEL]);
-  focusCaravan();
+  glide(() => {
+    zoomAt(0, 0, LEVELS[DEFAULT_LEVEL]);
+    focusCaravan();
+  });
 });
 // ---- The live game: clock, caravan, fog, crossroads -----------------------------------
 

@@ -8,6 +8,7 @@ import { fogImage, isSeen, FOG_RADIUS } from './fog.js';
 
 export const LEVELS = [0.35, 0.7, 1, 2, 3, 4]; // CSS pixels per map pixel
 export const DEFAULT_LEVEL = 3;
+const GLIDE_MS = 160;
 export const FONT = '"Jersey 10", "Courier New", monospace';
 
 // `state` is the shared view state ({ world, mapCanvas, camX, camY, zoom, follow, forkSel, selected }),
@@ -36,6 +37,7 @@ export function createMapView({ canvas, stage, state, getGame, onTap, onDrag, on
   const mapSize = () => state.world.size * T;
 
   function resize() {
+    finishGlide();
     dpr = Math.min(2, window.devicePixelRatio || 1); // 3x screens would paint over twice the pixels for no visible gain
     const r = stage.getBoundingClientRect();
     cw = Math.max(1, Math.round(r.width * dpr));
@@ -68,6 +70,37 @@ export function createMapView({ canvas, stage, state, getGame, onTap, onDrag, on
     for (let i = 1; i < LEVELS.length; i++) if (Math.abs(Math.log(LEVELS[i] / z)) < Math.abs(Math.log(LEVELS[best] / z))) best = i;
     return best;
   }
+  // Glide from the current view to whatever `change` sets, instead of jumping.
+  let glideTo = null;
+  const view = () => ({ zoom: state.zoom, camX: state.camX, camY: state.camY });
+  function finishGlide() {
+    if (!glideTo) return;
+    Object.assign(state, glideTo.to);
+    glideTo = null;
+    invalidate();
+  }
+  function glide(change) {
+    const from = view();
+    if (glideTo) Object.assign(state, glideTo.to); // a second press counts from where the first one was heading
+    glideTo = null;
+    change();
+    if (calm.matches) return;
+    glideTo = { from, to: view(), t: performance.now() };
+    Object.assign(state, from);
+    invalidate();
+  }
+  function stepGlide(now) {
+    if (!glideTo) return;
+    const { from, to, t } = glideTo, p = Math.min(1, Math.max(0, (now - t) / GLIDE_MS)), e = 1 - (1 - p) ** 3;
+    state.zoom = from.zoom * (to.zoom / from.zoom) ** e;
+    // While zooming, the camera follows 1/zoom: the point under the finger (or button zoom centre) stays put.
+    const k = Math.abs(to.zoom - from.zoom) < 1e-9 ? e : (1 / from.zoom - 1 / state.zoom) / (1 / from.zoom - 1 / to.zoom);
+    state.camX = from.camX + (to.camX - from.camX) * k;
+    state.camY = from.camY + (to.camY - from.camY) * k;
+    if (p === 1) finishGlide(); else invalidate();
+  }
+  const snapZoom = (fx, fy) => glide(() => zoomAt(fx, fy, LEVELS[nearestLevelIndex(state.zoom)])); // to a crisp level
+
   function stepZoom(dir, fx, fy) {
     const i = Math.min(LEVELS.length - 1, Math.max(0, nearestLevelIndex(state.zoom) + dir));
     const r = canvas.getBoundingClientRect();
@@ -229,6 +262,7 @@ export function createMapView({ canvas, stage, state, getGame, onTap, onDrag, on
   function frame(now) {
     frameId = 0;
     stepFling(now);
+    stepGlide(now);
     if (stage.classList.contains('visiting')) return; // the map is hidden; closing the visit invalidates again
     draw();
     if (fling) invalidate();
@@ -238,14 +272,23 @@ export function createMapView({ canvas, stage, state, getGame, onTap, onDrag, on
 
   const pointers = new Map();
   let drag = null, pinch = null, moved = 0;
+  let zoomDrag = null, lastTap = null; // double-tap, hold and slide: down zooms in, up zooms out
   let fling = null; // momentum after a drag: velocity in CSS px per ms
   const dist2 = () => { const [a, b] = [...pointers.values()]; return Math.hypot(a.x - b.x, a.y - b.y) || 1; };
 
   canvas.addEventListener('pointerdown', (e) => {
     canvas.setPointerCapture(e.pointerId);
+    finishGlide();
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     fling = null;
-    if (pointers.size === 1) {
+    const second = lastTap && e.pointerType === 'touch' && performance.now() - lastTap.t < 300 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 40;
+    lastTap = null;
+    zoomDrag = null;
+    if (pointers.size === 1 && second) {
+      const r = canvas.getBoundingClientRect();
+      zoomDrag = { x: e.clientX - r.left, y: e.clientY - r.top, from: e.clientY, zoom: state.zoom, active: false };
+      drag = null;
+    } else if (pointers.size === 1) {
       drag = { x: e.clientX, y: e.clientY, camX: state.camX, camY: state.camY, lx: e.clientX, ly: e.clientY, lt: performance.now(), vx: 0, vy: 0 };
       moved = 0;
     } else if (pointers.size === 2) {
@@ -263,6 +306,13 @@ export function createMapView({ canvas, stage, state, getGame, onTap, onDrag, on
       pinch.mx = (a.x + b.x) / 2 - r.left; pinch.my = (a.y + b.y) / 2 - r.top;
       zoomAt(pinch.mx, pinch.my, pinch.zoom * (dist2() / pinch.d));
       onDrag();
+    } else if (zoomDrag) {
+      const dy = e.clientY - zoomDrag.from;
+      if (Math.abs(dy) >= 8) zoomDrag.active = true;
+      if (zoomDrag.active) {
+        zoomAt(zoomDrag.x, zoomDrag.y, zoomDrag.zoom * 2 ** (dy / 120));
+        onDrag();
+      }
     } else if (drag) {
       const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
       moved = Math.max(moved, Math.hypot(dx, dy));
@@ -287,14 +337,20 @@ export function createMapView({ canvas, stage, state, getGame, onTap, onDrag, on
     pointers.delete(e.pointerId);
     if (pinch) {
       if (pointers.size < 2) {
-        zoomAt(pinch.mx, pinch.my, LEVELS[nearestLevelIndex(state.zoom)]); // snap to a crisp level
+        snapZoom(pinch.mx, pinch.my);
         pinch = null;
       }
       drag = null;
       return;
     }
+    if (zoomDrag) {
+      if (zoomDrag.active) snapZoom(zoomDrag.x, zoomDrag.y);
+      else if (!cancelled) onTap(e.clientX, e.clientY);
+      zoomDrag = null;
+      return;
+    }
     if (drag && !cancelled) {
-      if (moved < 8) onTap(e.clientX, e.clientY);
+      if (moved < 8) { lastTap = { x: e.clientX, y: e.clientY, t: performance.now() }; onTap(e.clientX, e.clientY); }
       else if (!calm.matches && performance.now() - drag.lt < 80 && Math.hypot(drag.vx, drag.vy) > 0.15) { fling = { vx: drag.vx, vy: drag.vy, t: performance.now() }; invalidate(); }
     }
     drag = null;
@@ -322,11 +378,13 @@ export function createMapView({ canvas, stage, state, getGame, onTap, onDrag, on
   canvas.addEventListener('wheel', (e) => {
     e.preventDefault();
     const r = canvas.getBoundingClientRect();
+    finishGlide();
     stepZoom(e.deltaY < 0 ? 1 : -1, e.clientX - r.left, e.clientY - r.top);
   }, { passive: false });
 
   window.addEventListener('keydown', (e) => {
     if (e.target instanceof HTMLInputElement) return;
+    finishGlide();
     if (e.key === '+' || e.key === '=') stepZoom(1);
     else if (e.key === '-') stepZoom(-1);
     else if (e.key.startsWith('Arrow')) {
@@ -339,5 +397,5 @@ export function createMapView({ canvas, stage, state, getGame, onTap, onDrag, on
     }
   });
 
-  return { invalidate, resize, zoomAt, stepZoom, centerOn, repaintFog };
+  return { invalidate, resize, zoomAt, stepZoom, centerOn, repaintFog, glide };
 }
