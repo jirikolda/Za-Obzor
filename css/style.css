@@ -188,6 +188,9 @@ button:active { transform: translateY(1px); background: var(--line); }
 .welcome-box { width: 100%; max-width: 440px; margin: auto; gap: 12px; }
 .welcome h2 { margin: 0; font-size: 44px; line-height: 1; color: var(--lantern); }
 .welcome p { margin: 0 0 8px; font-size: 24px; line-height: 1.15; }
+.welcome-how { margin-top: 20px; padding-top: 12px; border-top: 2px dotted var(--line); color: var(--muted); font-size: 20px; line-height: 1.15; }
+.welcome-how h3 { margin: 0 0 6px; font-size: 22px; font-weight: 400; }
+.welcome-how ul { margin: 0; padding-left: 18px; display: grid; gap: 6px; }
 #go, #welcome-go { background: var(--lantern); color: var(--lantern-ink); border-color: var(--lantern); }
 .wide { width: 100%; }
 

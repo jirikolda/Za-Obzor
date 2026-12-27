@@ -36,6 +36,12 @@ export const WELCOME = {
   label: 'Klíč světa',
   dice: 'Jiný náhodný klíč',
   go: 'Vytvořit svět',
+  howTitle: 'Jak se hraje',
+  how: [
+    'Karavana jede sama, i když hru zavřeš. Cesta trvá zhruba dva týdny.',
+    'Na křižovatkách, při událostech a ve městech čeká na tvé rozhodnutí. Když se asi do šesti hodin neozveš, posádka rozhodne sama a jede dál.',
+    'Stačí nahlédnout několikrát denně. Zmeškaný den nevadí a o karavanu nepřijdeš.',
+  ],
 };
 
 export const TIP_OK = 'Rozumím';

@@ -728,6 +728,8 @@ function openWelcome() {
   $('welcome-label').textContent = WELCOME.label;
   $('welcome-dice').textContent = WELCOME.dice;
   $('welcome-go').textContent = WELCOME.go;
+  $('welcome-how-title').textContent = WELCOME.howTitle;
+  $('welcome-how').replaceChildren(...WELCOME.how.map((t) => mk('li', '', t)));
   $('welcome-seed').value = randomSeed();
   $('welcome').hidden = false;
   behindWelcome(true);
