@@ -18,6 +18,8 @@ export const ENDING_TEXT = {
   heading: 'Co si vezmete na další cestu?',
   note: 'Jedna věc, natrvalo. Další cesta povede novou krajinou.',
   go: 'Vyrazit do nové krajiny',
+  seedLabel: 'Klíč nové krajiny',
+  dice: 'Jiný náhodný klíč',
   shelfTitle: 'Polička trofejí',
   shelfEmpty: 'Polička je zatím prázdná. Dovez karavanu do cíle.',
   shelfDays: 'dní: {days}',

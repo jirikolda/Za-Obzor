@@ -182,7 +182,13 @@ button:active { transform: translateY(1px); background: var(--line); }
   font: inherit; font-size: 24px; /* well over 16px, so iOS doesn't zoom the page on focus */
   color: var(--text); background: var(--ink); border: 2px solid var(--line); border-radius: 0;
 }
-#go { background: var(--lantern); color: var(--lantern-ink); border-color: var(--lantern); }
+/* First launch: covers the game until a world is made. */
+.welcome { position: fixed; inset: 0; z-index: 90; display: flex; overflow-y: auto; padding: 16px 16px calc(16px + env(safe-area-inset-bottom)); background: var(--ink); }
+.welcome[hidden] { display: none; }
+.welcome-box { width: 100%; max-width: 440px; margin: auto; gap: 12px; }
+.welcome h2 { margin: 0; font-size: 44px; line-height: 1; color: var(--lantern); }
+.welcome p { margin: 0 0 8px; font-size: 24px; line-height: 1.15; }
+#go, #welcome-go { background: var(--lantern); color: var(--lantern-ink); border-color: var(--lantern); }
 .wide { width: 100%; }
 
 .placeholder { margin: 8px 0 0; color: var(--hint); }
@@ -342,6 +348,7 @@ body.visiting #visit-btn { display: none; }
 .vcard#ending p { color: var(--text); margin-bottom: 6px; }
 .vcard#ending h3 { margin: 10px 0 8px; font-size: 24px; font-weight: 400; color: var(--lantern); }
 .vcard#ending .fork-note { margin: 6px 0 0; color: var(--muted); }
+#ending .seedbox { margin: 12px 0 8px; }
 #heir-go:disabled { opacity: 0.45; }
 #awards { margin: 0 0 8px; padding: 0; list-style: none; font-size: 22px; }
 #awards .shelf-empty { color: var(--muted); }

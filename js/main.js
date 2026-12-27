@@ -25,7 +25,7 @@ import { roadHint } from './land.js';
 import { createSceneAnimator, sizeScene, loadSceneAssets, KEEPSAKE } from './scene.js';
 import { VISIT, VISIT_TEXT, KIND, LINE_ICONS, PHASES } from './data/visit-data.js';
 import { nextTip, tipText, hintFor, markTip } from './onboarding.js';
-import { TIP_OK, MAP_HINT } from './data/onboarding-data.js';
+import { TIP_OK, MAP_HINT, WELCOME } from './data/onboarding-data.js';
 import { storyOf, storyFresh } from './story.js';
 import { MOMENTS } from './data/moments-data.js';
 import { pickMoment } from './moments.js';
@@ -719,6 +719,28 @@ function generate(seed, s0 = null, opening = false) {
   }, 30));
 }
 
+// The very first launch: nothing of the game exists until the player has made a world.
+const behindWelcome = (on) => { for (const el of document.querySelectorAll('body > header, body > main, body > nav, #status, #res')) el.inert = on; };
+
+function openWelcome() {
+  $('welcome-title').textContent = WELCOME.title;
+  $('welcome-text').replaceChildren(...WELCOME.text.map((t) => mk('p', '', t)));
+  $('welcome-label').textContent = WELCOME.label;
+  $('welcome-dice').textContent = WELCOME.dice;
+  $('welcome-go').textContent = WELCOME.go;
+  $('welcome-seed').value = randomSeed();
+  $('welcome').hidden = false;
+  behindWelcome(true);
+}
+$('welcome-dice').addEventListener('click', () => { $('welcome-seed').value = randomSeed(); });
+$('welcome-form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  $('welcome-seed').blur();
+  $('welcome').hidden = true;
+  behindWelcome(false);
+  generate($('welcome-seed').value, null);
+});
+
 // The three bottom sheets (world, crew, journal) share one scrim and never stack: opening one closes the others.
 const SHEETS = [
   { id: 'sheet', btn: 'menu', close: 'sheet-close' },
@@ -994,6 +1016,9 @@ function renderEnding() {
   $('heir-note').textContent = ENDING_TEXT.note;
   $('heir-go').textContent = ENDING_TEXT.go;
   $('heir-go').disabled = true;
+  $('heir-seed-label').textContent = ENDING_TEXT.seedLabel;
+  $('heir-dice').textContent = ENDING_TEXT.dice;
+  $('heir-seed').value = randomSeed();
   const ul = $('heir-opts');
   ul.textContent = '';
   heirOptions(s).forEach((o, i) => {
@@ -1015,8 +1040,9 @@ $('heir-go').addEventListener('click', () => {
   if (!o) return;
   $('heir-go').disabled = true;
   pendingHeir = o.heir;
-  generate(randomSeed(), null);
+  generate($('heir-seed').value.trim() || randomSeed(), null);
 });
+$('heir-dice').addEventListener('click', () => { $('heir-seed').value = randomSeed(); });
 
 // A trophy's picture. Old shelf entries have no ending id, so it is found by the title.
 function trophyCanvas(t) {
@@ -1323,6 +1349,7 @@ function start(saved) {
 
   const loaded = loadState();
   let s0 = null, seed;
+  const first = !loaded.ok && loaded.error === 'none' && !(saved && saved.seed) && !readSavedSeed();
   if (loaded.ok) {
     s0 = loaded.state; seed = s0.seed;
     if (loaded.restored) pendingNotice = 'Uložená hra byla poškozená nebo chyběla. Obnovuji poslední dobrou kopii.';
@@ -1335,7 +1362,8 @@ function start(saved) {
 
   const redraw = invalidate;
   if (document.fonts && document.fonts.load) document.fonts.load(`400 19px ${FONT}`, CZECH_GLYPHS).then(redraw, redraw);
-  generate(seed, s0, true);
+  if (first) endSplash(openWelcome);
+  else generate(seed, s0, true);
 
   setInterval(() => {
     if (document.hidden) return; // coming back ticks, and can open the visit for what turned up

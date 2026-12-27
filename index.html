@@ -20,6 +20,18 @@
     <p class="splash-title">Za obzor</p>
     <p class="splash-note">Zakresluji krajinu&hellip;</p>
   </div>
+  <section class="welcome" id="welcome" role="dialog" aria-modal="true" aria-labelledby="welcome-title" hidden>
+    <form class="welcome-box seedbox" id="welcome-form" autocomplete="off">
+      <h2 id="welcome-title"></h2>
+      <div id="welcome-text"></div>
+      <label for="welcome-seed" id="welcome-label"></label>
+      <div class="seedrow">
+        <input id="welcome-seed" type="text" spellcheck="false" autocapitalize="off" autocorrect="off" maxlength="32">
+      </div>
+      <button type="button" id="welcome-dice" class="wide"></button>
+      <button type="submit" id="welcome-go" class="wide"></button>
+    </form>
+  </section>
   <header class="top">
     <h1 class="logo">Za obzor</h1>
     <div class="top-btns">
@@ -110,6 +122,13 @@
         <div id="ending-log"></div>
         <h3 id="heir-title"></h3>
         <ul class="fork-opts" id="heir-opts"></ul>
+        <div class="seedbox">
+          <label for="heir-seed" id="heir-seed-label"></label>
+          <div class="seedrow">
+            <input id="heir-seed" type="text" spellcheck="false" autocapitalize="off" autocorrect="off" maxlength="32">
+          </div>
+          <button type="button" id="heir-dice" class="wide"></button>
+        </div>
         <button type="button" id="heir-go" class="wide" disabled></button>
         <p class="fork-note" id="heir-note"></p>
       </section>

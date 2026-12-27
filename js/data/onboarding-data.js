@@ -26,4 +26,16 @@ export const HINTS = {
 // Shown once over the map, the first time the player sees it.
 export const MAP_HINT = 'Tažením prozkoumáš mapu · Klepni na město';
 
+// The screen of the very first launch: a world is made before anything else starts.
+export const WELCOME = {
+  title: 'Nový svět',
+  text: [
+    'Celý svět se vytvoří z klíče, který zadáš: krajina, města, cesty i příběh na začátku.',
+    'Stejný klíč vždy vytvoří stejnou krajinu. Jiný klíč znamená úplně jiný svět.',
+  ],
+  label: 'Klíč světa',
+  dice: 'Jiný náhodný klíč',
+  go: 'Vytvořit svět',
+};
+
 export const TIP_OK = 'Rozumím';
