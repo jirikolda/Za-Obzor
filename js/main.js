@@ -923,6 +923,13 @@ function renderStory() {
   $('story-text').replaceChildren(...storyLines().map((t) => mk('p', '', t)));
 }
 
+// Before setting out: welcome, then the story, then the town panel. On the road the decision comes first again.
+function orderVisit(departing) {
+  if (departing === ($('coach').nextElementSibling === $('story'))) return; // already in place
+  if (departing) $('visit-decision').before($('coach'), $('story'));
+  else $('ending').after($('story'), $('coach'));
+}
+
 function renderVisit() {
   const { g, s } = game, spec = sceneSpec(g, s), w = weatherNow(g, s), box = $('scene');
   const here = (spec.mode === 'town' || spec.mode === 'end') && s.pos.k === 'node' ? townName(s.pos.node) : '';
@@ -952,6 +959,9 @@ function renderVisit() {
     if (d.more) ul.append(mk('li', 'vmore', `+${d.more} ${VISIT_TEXT.moreLines}`));
   }
   $('digest-more').hidden = !s.journal.length;
+  const departing = !!(s.town && s.town.depart);
+  $('digest').hidden = departing; // nothing from the road yet
+  orderVisit(departing);
   $('calm').hidden = pending || s.arrived;
   renderCampButton();
   renderEnding();
