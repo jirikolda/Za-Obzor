@@ -205,8 +205,8 @@ function updateSupplies() {
   }
 }
 
-// What the catch-up did to the stores: each changed chip counts from the old value to the new one and carries the
-// difference for a while. `before` lives only in memory, so reopening the game again shows nothing.
+// What the catch-up did to the stores: each changed number counts from the old value to the new one and stays
+// green (more) or red (less) for a while. `before` lives only in memory, so reopening the game again shows nothing.
 const DELTA_MS = 8000, COUNT_MS = 900;
 let deltaTimer = 0;
 function showDelta(before) {
@@ -219,12 +219,12 @@ function showDelta(before) {
   for (const c of $('res').children) {
     const d = delta[c.dataset.k];
     if (!d) continue;
-    const tag = mk('i', d > 0 ? 'up' : 'down', `${d > 0 ? '▲' : '▼'}${Math.abs(d)}`);
-    c.append(tag);
+    const num = c.querySelector('b');
+    num.className = d > 0 ? 'up' : 'down';
     if (still) continue;
-    const num = c.querySelector('b'), from = Math.round(before[c.dataset.k]), t0 = performance.now();
+    const from = Math.round(before[c.dataset.k]), t0 = performance.now();
     const frame = (t) => {
-      const p = tag.isConnected ? Math.min(1, Math.max(0, (t - t0) / COUNT_MS)) : 1;
+      const p = num.className ? Math.min(1, Math.max(0, (t - t0) / COUNT_MS)) : 1;
       num.textContent = String(Math.round(from + (Number(c.dataset.v) - from) * p)); // dataset.v: the live value
       if (p < 1) requestAnimationFrame(frame);
     };
@@ -235,7 +235,7 @@ function showDelta(before) {
 }
 function clearDelta() {
   clearTimeout(deltaTimer);
-  for (const tag of $('res').querySelectorAll('i')) tag.remove();
+  for (const num of $('res').querySelectorAll('b')) num.className = '';
 }
 
 // One line about a store that ran low or out while the game caught up. The worst, latest one wins.
