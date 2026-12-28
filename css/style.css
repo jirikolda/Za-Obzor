@@ -233,6 +233,9 @@ button:active { transform: translateY(1px); background: var(--line); }
 .res b { color: var(--text); font-weight: 400; }
 .res .low b { color: #ff8a5c; }
 .res .out b { color: #ff5c5c; }
+.res i { font-style: normal; margin-left: 4px; }
+.res i.up { color: #7ddc7a; }
+.res i.down { color: #ff8a5c; }
 .fork {
   position: absolute; left: 8px; right: 8px; bottom: 8px; max-width: 420px; margin: 0 auto;
   padding: 8px 10px 10px; background: rgba(23, 28, 46, 0.97); border: 2px solid var(--lantern);

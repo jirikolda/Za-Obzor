@@ -13,6 +13,7 @@ import { ITEMS } from './data/items-data.js';
 import { mountIcons, iconSvg } from './icons.js';
 import { createFx } from './weatherfx.js';
 import { SUPPLY, SUPPLY_LABEL, SUPPLY_NOTE } from './data/supplies-data.js';
+import { resDelta } from './supplies.js';
 import { makeFog, revealTrail, revealHeard, revealDest, isSeen, FOG_RADIUS } from './fog.js';
 import { townInfo, canTown, candidate, tradeGain, rumourText, compassIndex } from './town.js';
 import { TOWN, ITEM, ACTIONS, TOWN_TEXT, DEPART } from './data/town-data.js';
@@ -198,10 +199,43 @@ function updateSupplies() {
   }
   for (const c of row.children) {
     const k = c.dataset.k, v = Math.round(r[k]);
-    if (c.dataset.v !== String(v)) { c.dataset.v = String(v); c.lastChild.textContent = String(v); }
+    if (c.dataset.v !== String(v)) { c.dataset.v = String(v); c.querySelector('b').textContent = String(v); }
     const cls = k === 'coin' ? '' : r[k] <= 0 ? 'out' : r[k] < SUPPLY.LOW ? 'low' : '';
     if (c.className !== cls) c.className = cls;
   }
+}
+
+// What the catch-up did to the stores: each changed chip counts from the old value to the new one and carries the
+// difference for a while. `before` lives only in memory, so reopening the game again shows nothing.
+const DELTA_MS = 8000, COUNT_MS = 900;
+let deltaTimer = 0;
+function showDelta(before) {
+  if (!game || !before) return;
+  const delta = resDelta(before, game.s.res);
+  if (!Object.keys(delta).length) return;
+  updateSupplies();
+  clearDelta();
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  for (const c of $('res').children) {
+    const d = delta[c.dataset.k];
+    if (!d) continue;
+    const tag = mk('i', d > 0 ? 'up' : 'down', `${d > 0 ? '▲' : '▼'}${Math.abs(d)}`);
+    c.append(tag);
+    if (still) continue;
+    const num = c.querySelector('b'), from = Math.round(before[c.dataset.k]), t0 = performance.now();
+    const frame = (t) => {
+      const p = tag.isConnected ? Math.min(1, Math.max(0, (t - t0) / COUNT_MS)) : 1;
+      num.textContent = String(Math.round(from + (Number(c.dataset.v) - from) * p)); // dataset.v: the live value
+      if (p < 1) requestAnimationFrame(frame);
+    };
+    num.textContent = String(from);
+    requestAnimationFrame(frame);
+  }
+  deltaTimer = setTimeout(clearDelta, DELTA_MS);
+}
+function clearDelta() {
+  clearTimeout(deltaTimer);
+  for (const tag of $('res').querySelectorAll('i')) tag.remove();
 }
 
 // One line about a store that ran low or out while the game caught up. The worst, latest one wins.
@@ -685,8 +719,11 @@ function build(seed, s0) {
   state.forkOpen = true;
   state.zoom = LEVELS[DEFAULT_LEVEL];
   repaintFog();
+  clearDelta();
+  const before = s === s0 ? s.res : null; // the stores as saved, ahead of the catch-up
   doTick();
   refreshGame({ follow: true });
+  return before;
 }
 
 // The splash stays for at least this long, counted from when this script starts, then fades out over what is behind it.
@@ -706,7 +743,7 @@ function generate(seed, s0 = null, opening = false) {
   requestAnimationFrame(() => setTimeout(() => {
     if (visiting) closeVisit(false);
     const inherited = !!pendingHeir;
-    build(clean, s0);
+    const before = build(clean, s0);
     $('busy').hidden = true;
     const show = () => {
       const opened = opening ? openingEvent() : ''; // before the visit opens, so it is among its lines
@@ -714,6 +751,7 @@ function generate(seed, s0 = null, opening = false) {
       if (opened) mapNotice(opened);
       if (pendingNotice) { showNotice(pendingNotice, 9000); pendingNotice = ''; }
       else if (!opened) mapHint();
+      if (opening) showDelta(before);
     };
     if (opening) endSplash(show); else show(); // the visit and the notices wait until they can be seen
   }, 30));
@@ -1373,7 +1411,13 @@ function start(saved) {
     doTick();
     if (!was && game && game.s.arrived) openVisit(); // arriving while the page is open shows the ending
   }, 20000);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) tickAndVisit(); });
+  let away = null; // the stores when the page was put away
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { away = game && game.s.res; return; }
+    tickAndVisit();
+    showDelta(away);
+    away = null;
+  });
   window.addEventListener('focus', () => tickAndVisit());
 }
 

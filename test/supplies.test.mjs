@@ -4,7 +4,7 @@ import { generateWorld } from '../js/worldgen.js';
 import { buildGraph } from '../js/roadgraph.js';
 import { newGame, advanceTo, choose, forkOptions, roll } from '../js/sim.js';
 import { generateCrew } from '../js/crew.js';
-import { dailyRates, pace, supplyStep } from '../js/supplies.js';
+import { dailyRates, pace, supplyStep, resDelta } from '../js/supplies.js';
 import { SUPPLY, FORAGE_FOOD, WATER_FIND, THIRST, WEAR, WEATHER_SUPPLY, SUPPLY_NOTE } from '../js/data/supplies-data.js';
 import { WEATHER } from '../js/data/weather-data.js';
 
@@ -136,4 +136,10 @@ test('sim: a rough road wears the cart and a smooth one does not (hills and moun
   const t = mk({ cart: 100 });
   for (let i = 0; i < 144 * 10; i++) supplyStep(t, PLAINS, clear);
   assert.ok(m < 100 && t.res.cart === 100);
+});
+
+test('resDelta: whole units, small changes left out', () => {
+  const before = { food: 60.4, water: 50, morale: 70, cart: 90, coin: 10 };
+  const after = { food: 42, water: 48, morale: 73, cart: 90, coin: 22 };
+  assert.deepEqual(resDelta(before, after), { food: -18, morale: 3, coin: 12 });
 });

@@ -34,6 +34,17 @@ export function pace(res) {
   return Math.max(SUPPLY.SPEED_FLOOR, f * w * m);
 }
 
+// Changes worth pointing out between two store records, in whole units as shown: { food: -18, ... }.
+export const DELTA_MIN = 3;
+export function resDelta(before, after) {
+  const out = {};
+  for (const k of Object.keys(after)) {
+    const d = Math.round(after[k]) - Math.round(before[k]);
+    if (Math.abs(d) >= DELTA_MIN) out[k] = d;
+  }
+  return out;
+}
+
 // One travelling step: changes s.res in place (callers pass a clone). `biome` is the tile under the caravan,
 // `wx` the weather record there. Returns { speed, marks }: the pace multiplier to apply to this step's movement and a
 // list of [kind, resource] pairs for stores that fell below LOW ('low') or ran out ('out') during the step.
