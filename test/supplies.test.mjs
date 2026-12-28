@@ -138,8 +138,8 @@ test('sim: a rough road wears the cart and a smooth one does not (hills and moun
   assert.ok(m < 100 && t.res.cart === 100);
 });
 
-test('resDelta: whole units, small changes left out', () => {
+test('resDelta: whole units, unchanged left out', () => {
   const before = { food: 60.4, water: 50, morale: 70, cart: 90, coin: 10 };
   const after = { food: 42, water: 48, morale: 73, cart: 90, coin: 22 };
-  assert.deepEqual(resDelta(before, after), { food: -18, morale: 3, coin: 12 });
+  assert.deepEqual(resDelta(before, after), { food: -18, water: -2, morale: 3, coin: 12 });
 });

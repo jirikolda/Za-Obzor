@@ -34,13 +34,12 @@ export function pace(res) {
   return Math.max(SUPPLY.SPEED_FLOOR, f * w * m);
 }
 
-// Changes worth pointing out between two store records, in whole units as shown: { food: -18, ... }.
-export const DELTA_MIN = 3;
+// Changes between two store records, in whole units as shown: { food: -18, ... }.
 export function resDelta(before, after) {
   const out = {};
   for (const k of Object.keys(after)) {
     const d = Math.round(after[k]) - Math.round(before[k]);
-    if (Math.abs(d) >= DELTA_MIN) out[k] = d;
+    if (d) out[k] = d;
   }
   return out;
 }
