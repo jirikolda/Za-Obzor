@@ -11,11 +11,11 @@ import { journalLines } from '../js/visit.js';
 
 const ctx = (o = {}) => ({ step: 0, biome: 3, progress: 0.5, res: { food: 80, water: 80, morale: 70, cart: 100, coin: 50 }, weather: 'clear', crew: generateCrew('long-road'), items: [], flags: {}, moving: true, ...o });
 
-test('250 moments, all valid, none with choices or effects', () => {
-  assert.equal(MOMENTS.length, 250);
+test('450 moments, all valid, none with choices or effects', () => {
+  assert.equal(MOMENTS.length, 450);
   assert.deepEqual(validateDeck(MOMENTS), []);
   assert.ok(MOMENTS.every((m) => !m.choices && !m.effect));
-  assert.equal(new Set(MOMENTS.map((m) => m.cs)).size, 250);
+  assert.equal(new Set(MOMENTS.map((m) => m.cs)).size, 450);
 });
 
 test('at most one moment an hour, without early repeats', () => {
