@@ -421,6 +421,7 @@ export const ROLE_TALK = {
     'Na rozcestí se rozhoduju pečlivě. Obvykle podle toho, kde je z kopce.',
     'Každý kopec má za sebou výhled. A před sebou mé stížnosti.',
     'Přísahám, že ta skála ráno stála jinde.',
+    'Jednou jsem {viděl|viděla} dvouhlavou krávu. Koukla se na mě a povídá: Bů, jsem řekla.',
   ],
   cook: [
     'V kotlíku ještě něco zbylo. Kdo si přidá?',
