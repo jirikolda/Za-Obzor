@@ -338,12 +338,24 @@ function standing(n, W, H, rd) {
   return Array.from({ length: n }, (_, i) => ({ x: x0 + Math.round(i * gap), y: front - (gap < FOLK.W - 4 && i % 2 ? 6 : 0) }));
 }
 
+const paintPerson = (c, m, x, y) => c.drawImage(A.folk, Math.max(0, ROLE_COL.indexOf(m.role)) * FOLK.W, m.g === 'f' ? FOLK.H : 0, FOLK.W, FOLK.H, x, y, FOLK.W, FOLK.H);
+
+// The same people side by side on their own canvas (the trophy window). False while the picture is missing.
+export function drawParty(canvas, party) {
+  if (!ready(A.folk) || !party?.length) return false;
+  canvas.width = party.length * (FOLK.W + 1) - 1;
+  canvas.height = FOLK.H;
+  const c = canvas.getContext('2d');
+  party.forEach((m, i) => paintPerson(c, m, i * (FOLK.W + 1), 0));
+  return true;
+}
+
 function arrival(c, W, H, rd, spec) {
   const party = spec.party || [], where = standing(party.length, W, H, rd);
   // Back row first.
   party.map((m, i) => [m, where[i]]).sort((a, b) => a[1].y - b[1].y).forEach(([m, p]) => {
     c.fillStyle = 'rgba(0,0,0,0.3)'; c.fillRect(p.x + 3, p.y - 1, FOLK.W - 6, 2);
-    if (ready(A.folk)) c.drawImage(A.folk, Math.max(0, ROLE_COL.indexOf(m.role)) * FOLK.W, m.g === 'f' ? FOLK.H : 0, FOLK.W, FOLK.H, p.x, p.y - FOLK.H, FOLK.W, FOLK.H);
+    if (ready(A.folk)) paintPerson(c, m, p.x, p.y - FOLK.H);
     else blit(c, personSprite(m.role), p.x + 5, p.y);
   });
   let x = 4;

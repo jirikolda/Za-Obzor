@@ -369,6 +369,7 @@ body.visiting #visit-btn { display: none; }
 .trophy-box h2 { margin: 0 0 8px; font-size: 30px; text-align: center; color: var(--lantern); }
 .trophy-box p { margin: 0 0 4px; }
 #trophy-art .trophy { width: 128px; height: 128px; margin: 0 auto 8px; }
+.tfolk { display: block; max-width: 100%; height: auto; margin: 4px auto 8px; image-rendering: pixelated; }
 #trophy-people h3 { margin: 10px 0 4px; font-size: 22px; font-weight: 400; color: var(--lantern); }
 .tchips { display: flex; flex-wrap: wrap; gap: 6px; }
 .tchip { display: flex; align-items: center; gap: 8px; padding: 4px 8px; background: var(--panel-2); border: 2px solid var(--line); }

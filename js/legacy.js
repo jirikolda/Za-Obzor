@@ -27,9 +27,14 @@ export const journeyKey = (s) => `${s.seed}:${s.createdAt}`;
 // Puts a finished journey on the shelf once. `ending` comes from ending.js. Returns true if it was added.
 export function addTrophy(s, ending, storage = getStorage()) {
   const list = loadShelf(storage), key = journeyKey(s);
-  if (!ending || list.some((t) => t.key === key)) return false;
-  const { id, title, day, from, to, here, missing, items, stats, chron } = ending;
-  list.unshift({ key, id, title, day, from, to, here, missing, items, stats, chron });
+  if (!ending) return false;
+  const old = list.find((t) => t.key === key);
+  if (old) { // entries made before the people were kept get them while the journey is still the saved one
+    if (!old.party && ending.party) try { storage.setItem(LEGACY_KEY, JSON.stringify(list.map((t) => (t === old ? { ...t, party: ending.party } : t)))); } catch { /* ignore */ }
+    return false;
+  }
+  const { id, title, day, from, to, here, party, missing, items, stats, chron } = ending;
+  list.unshift({ key, id, title, day, from, to, here, party, missing, items, stats, chron });
   try { storage.setItem(LEGACY_KEY, JSON.stringify(list.slice(0, SHELF_MAX))); return true; } catch { return false; }
 }
 

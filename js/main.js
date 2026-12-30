@@ -23,7 +23,7 @@ import { addTrophy, loadShelf, journeyKey, loadAwards, addAwards } from './legac
 import { ENDING_TEXT, STAT_LABELS, TITLES } from './data/ending-data.js';
 import { SIZE, trophySpec, paintTrophy } from './trophy.js';
 import { roadHint } from './land.js';
-import { createSceneAnimator, sizeScene, loadSceneAssets, KEEPSAKE } from './scene.js';
+import { createSceneAnimator, sizeScene, loadSceneAssets, drawParty, KEEPSAKE } from './scene.js';
 import { VISIT, VISIT_TEXT, KIND, LINE_ICONS, PHASES } from './data/visit-data.js';
 import { nextTip, tipText, hintFor, markTip } from './onboarding.js';
 import { TIP_OK, MAP_HINT, WELCOME } from './data/onboarding-data.js';
@@ -1148,7 +1148,12 @@ function openTrophy(t) {
     names.append(mk('span', i < t.here.length ? '' : 'gone', name));
   });
   crew.append(icon, names);
+  const folk = mk('canvas', 'tfolk'); // shelf entries from older versions have no `party`
+  folk.setAttribute('aria-hidden', 'true');
+  const painted = drawParty(folk, t.party);
+  if (painted) folk.style.width = `${folk.width * (folk.width > 96 ? 2 : 3)}px`; // whole multiples keep the pixels even
   $('trophy-people').replaceChildren(
+    ...(painted ? [folk] : []),
     crew,
     ...group(ENDING_TEXT.items, wrap(t.items.filter((i) => ITEMS[i]).map((i) => chip(KEEPSAKE[i], ITEMS[i].cs)))),
   );

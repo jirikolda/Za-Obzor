@@ -39,7 +39,7 @@ function tallyOf(s) {
   return Object.fromEntries(Object.entries(out).filter(([, v]) => v > 0)); // nothing happened: no row
 }
 
-// { id, title, day, from, to, here: [names], missing: [names], items: [ids], lines: [text], stats } chron: [text] } or null before arrival.
+// { id, title, day, from, to, here: [names], party: [{ role, g }], missing: [names], items: [ids], lines: [text], stats } chron: [text] } or null before arrival.
 export function endingOf(s, townName) {
   if (!s.arrived) return null;
   const here = active(s.crew).map((m) => m.name), missing = s.crew.filter((m) => m.gone !== undefined).map((m) => m.name);
@@ -62,7 +62,8 @@ export function endingOf(s, townName) {
     coin: Math.round(s.res.coin),
     ...tallyOf(s),
   };
-  return { id: t.id, title: t.cs, day, from, to, here, missing, items, lines, stats, chron: chronicleOf(s) };
+  const party = active(s.crew).map((m) => ({ role: m.role, g: m.g }));
+  return { id: t.id, title: t.cs, day, from, to, here, party, missing, items, lines, stats, chron: chronicleOf(s) };
 }
 
 // What can be taken into the next journey: one of the people who arrived, one keepsake, or a purse.
