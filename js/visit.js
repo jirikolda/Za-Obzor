@@ -44,7 +44,7 @@ export function sceneSpec(g, s) {
   const size = (mode === 'town' || mode === 'end') && town >= 0 ? townInfo(g, town, s.crew).size.id : 'town';
   const spec = { biome, hour, phase: phase.id, night: !!phase.night, weather: wx.id, mode, size, seed: g.seedInt, step: s.step };
   // The arrival picture shows who made it and what they carried.
-  if (mode === 'end') Object.assign(spec, { party: active(s.crew).map((m) => m.role), items: s.items.slice(), complete: s.crew.every((m) => m.gone === undefined) });
+  if (mode === 'end') Object.assign(spec, { party: active(s.crew).map((m) => ({ role: m.role, g: m.g })), items: s.items.slice(), complete: s.crew.every((m) => m.gone === undefined) });
   return spec;
 }
 

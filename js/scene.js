@@ -9,19 +9,19 @@ export const SCENE_PX = 3; // screen pixels per scene pixel, the same as the wea
 
 // ---- Painted art (assets/scene/*.png). While an image is missing or still loading, the code-drawn art below is used instead. ----
 
-const A = { sky: null, biomes: null, wagon: null, town: null };
+const A = { sky: null, biomes: null, wagon: null, town: null, folk: null };
 const ready = (im) => !!im && im.width > 0 && im.height > 0;
 
 // Tests (and anything else with its own pictures) hand in objects with width, height; null removes one.
 export function setSceneAssets(o) { Object.assign(A, o); }
 
-// Loads the four pictures once; resolves true when all are there. Call drawScene again afterwards.
+// Loads the five pictures once; resolves true when all are there. Call drawScene again afterwards.
 export function loadSceneAssets(base = new URL('../assets/scene/', import.meta.url).href) {
-  return Promise.all(['sky', 'biomes', 'wagon', 'town'].map((n) => new Promise((done) => {
+  return Promise.all(Object.keys(A).map((n) => new Promise((done) => {
     const im = new Image();
     im.onload = () => { A[n] = im; done(true); };
     im.onerror = () => done(false);
-    im.src = base + n + '.png';
+    im.src = base + (n === 'folk' ? 'arrival' : n) + '.png';
   }))).then((r) => r.every(Boolean));
 }
 
@@ -325,18 +325,32 @@ export const KEEPSAKE = {
   key:    { rows: ['yy...', 'y.yyy', 'yy..y'], pal: { y: '#f4c24e' } },
 };
 
+const FOLK = { W: 18, H: 34 }; // cell of assets/scene/arrival.png (tools/convert-arrival-assets.py)
+const ROLE_COL = ['scout', 'cook', 'wright', 'healer', 'trader', 'guard']; // its columns; men above women
 const personSprite = (role) => ({ rows: PERSON, pal: { k: '#4a3320', s: '#e8b88a', c: COAT[role] || '#7b86a0', l: '#2a1d17' } });
 
+// Where the people stand: a row in front of the wagon, feet clear of the caption. When they do not fit side by side,
+// every second one steps back a little, so faces stay visible.
+function standing(n, W, H, rd) {
+  const front = Math.min(H - 1, Math.max(rd.y1 + 8, H - 10));
+  const gap = n > 1 ? Math.min(FOLK.W - 2, (W - FOLK.W - 4) / (n - 1)) : 0;
+  const x0 = Math.round((W - FOLK.W - gap * (n - 1)) * 0.75);
+  return Array.from({ length: n }, (_, i) => ({ x: x0 + Math.round(i * gap), y: front - (gap < FOLK.W - 4 && i % 2 ? 6 : 0) }));
+}
+
 function arrival(c, W, H, rd, spec) {
-  // Just past the wagon team and high enough to stay clear of the caption in the bottom right corner.
-  const party = spec.party || [], base = rd.y0 + 3, x0 = Math.round(W * 0.46);
-  const gap = Math.max(5, Math.min(8, Math.floor((W * 0.5) / Math.max(1, party.length))));
-  party.forEach((role, i) => blit(c, personSprite(role), x0 + i * gap, base - (i % 2)));
+  const party = spec.party || [], where = standing(party.length, W, H, rd);
+  // Back row first.
+  party.map((m, i) => [m, where[i]]).sort((a, b) => a[1].y - b[1].y).forEach(([m, p]) => {
+    c.fillStyle = 'rgba(0,0,0,0.3)'; c.fillRect(p.x + 3, p.y - 1, FOLK.W - 6, 2);
+    if (ready(A.folk)) c.drawImage(A.folk, Math.max(0, ROLE_COL.indexOf(m.role)) * FOLK.W, m.g === 'f' ? FOLK.H : 0, FOLK.W, FOLK.H, p.x, p.y - FOLK.H, FOLK.W, FOLK.H);
+    else blit(c, personSprite(m.role), p.x + 7, p.y);
+  });
   let x = 4;
   for (const id of spec.items || []) {
     const spr = KEEPSAKE[id];
     if (!spr) continue;
-    blit(c, spr, x, Math.min(H - 1, rd.y1 + 8));
+    blit(c, spr, x, H - 1);
     x += spr.rows[0].length + 3;
   }
   if (spec.complete) { // bunting over the way in: nobody is missing
