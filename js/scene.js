@@ -325,7 +325,7 @@ export const KEEPSAKE = {
   key:    { rows: ['yy...', 'y.yyy', 'yy..y'], pal: { y: '#f4c24e' } },
 };
 
-const FOLK = { W: 18, H: 34 }; // cell of assets/scene/arrival.png (tools/convert-arrival-assets.py)
+const FOLK = { W: 15, H: 28 }; // cell of assets/scene/arrival.png (tools/convert-arrival-assets.py)
 const ROLE_COL = ['scout', 'cook', 'wright', 'healer', 'trader', 'guard']; // its columns; men above women
 const personSprite = (role) => ({ rows: PERSON, pal: { k: '#4a3320', s: '#e8b88a', c: COAT[role] || '#7b86a0', l: '#2a1d17' } });
 
@@ -344,7 +344,7 @@ function arrival(c, W, H, rd, spec) {
   party.map((m, i) => [m, where[i]]).sort((a, b) => a[1].y - b[1].y).forEach(([m, p]) => {
     c.fillStyle = 'rgba(0,0,0,0.3)'; c.fillRect(p.x + 3, p.y - 1, FOLK.W - 6, 2);
     if (ready(A.folk)) c.drawImage(A.folk, Math.max(0, ROLE_COL.indexOf(m.role)) * FOLK.W, m.g === 'f' ? FOLK.H : 0, FOLK.W, FOLK.H, p.x, p.y - FOLK.H, FOLK.W, FOLK.H);
-    else blit(c, personSprite(m.role), p.x + 7, p.y);
+    else blit(c, personSprite(m.role), p.x + 5, p.y);
   });
   let x = 4;
   for (const id of spec.items || []) {

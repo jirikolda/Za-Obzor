@@ -5,8 +5,8 @@ from collections import Counter
 import os
 
 ROOT = os.path.join(os.path.dirname(__file__), '..', 'assets', 'scene')
-CELL_W, CELL_H = 18, 34
-TALLEST = 34  # scene pixels of the tallest figure (the feathered hat)
+CELL_W, CELL_H = 15, 28
+TALLEST = 28  # scene pixels of the tallest figure (the feathered hat)
 
 src = Image.open(os.path.join(ROOT, 'source', 'arrival.png')).convert('RGB')
 W, H = src.size
