@@ -12,7 +12,7 @@ import { TOWN, SIZES, RUMOURS, TOWN_TEXT, ACTIONS } from '../js/data/town-data.j
 const SEEDS = ['long-road', 'a', 'b', 'c'];
 const cache = new Map();
 const world = (seed) => {
-  if (!cache.has(seed)) { const w = generateWorld(seed); cache.set(seed, [w, buildGraph(w)]); }
+  if (!cache.has(seed)) { const w = generateWorld(seed); cache.set(seed, [w, Object.assign(buildGraph(w), { raids: false })]); }
   return cache.get(seed);
 };
 

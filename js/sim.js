@@ -8,12 +8,15 @@ import { blankState, STEPS_PER_DAY, CHRON_TYPES } from './state.js';
 import { generateCrew, crewChoice, addVeteran, CREW_SIZE } from './crew.js';
 import { drawEvent, findEvent, applyEffect, crewEventChoice } from './events.js';
 import { EVENTS } from './data/events.js';
+import { VISIT } from './data/visit-data.js';
 import { MOMENTS } from './data/moments-data.js';
 import { weatherAt } from './weather.js';
 import { supplyStep } from './supplies.js';
 import { applyTown, crewPlan } from './town.js';
 import { TOWN } from './data/town-data.js';
 import { landStep } from './land.js';
+import { RAID } from './data/raid-data.js';
+import { raidAt, raidMap, judge } from './raid.js';
 
 export const TUNING = {
   STEP_MS: 10 * 60 * 1000,        // one step = 10 real minutes
@@ -232,6 +235,35 @@ export function chooseEvent(g, s, i) {
   return n;
 }
 
+// ---- Night raids: at most three a journey; the caravan waits for the player, however long that takes ----
+
+const isNight = (k) => { const h = (VISIT.START_HOUR + k / 6) % 24; return h >= 21 || h < 5; };
+
+function maybeRaid(g, s, k) {
+  if (g.raids === false || s.raids >= RAID.AT.length) return; // tests may switch raids off
+  const p = progress(g, s);
+  while (s.raids < RAID.AT.length && p > raidAt(g.seedInt, s.raids) + RAID.LATE) s.raids++;
+  if (s.raids >= RAID.AT.length || p < raidAt(g.seedInt, s.raids) || !isNight(k)) return;
+  if (s.raidEnd && k - s.raidEnd < RAID.GAP_STEPS) return;
+  s.raid = { n: s.raids, since: k };
+  s.raids++;
+  log(s, k, 'raid', s.raid.n);
+}
+
+// The player's defence of the camp (see raid.js). Returns a new state, or null if there is no raid or the plan is not allowed.
+export function raidDo(g, s, plan) {
+  if (!s.raid) return null;
+  const n = structuredClone(s);
+  const out = judge(g.seedInt, raidMap(g.seedInt, n.raid.n), n.crew, plan);
+  if (!out) return null;
+  log(n, n.step, 'raidr', n.raid.n, { c: out.breaches });
+  affect(n, out.effect, { who: out.who, who2: -1 }, n.step);
+  n.decisions.push({ s: n.step, raid: n.raid.n, w: structuredClone(plan.w), g: structuredClone(plan.g), by: 'p' });
+  n.raidEnd = n.step;
+  n.raid = null;
+  return n;
+}
+
 function stepOnce(g, s) {
   const k = s.step;
   for (const m of s.crew) if (m.hurt && k >= m.hurt) { delete m.hurt; log(s, k, 'well', m.id); }
@@ -245,8 +277,9 @@ function stepOnce(g, s) {
       resolveEvent(g, s, ev, p.index, k, 'c', p.who);
     }
   }
-  if (!s.event && s.pos.k === 'edge' && k % TUNING.EVENT_EVERY === TUNING.EVENT_OFFSET) maybeEvent(g, s, k);
-  if (s.pos.k === 'edge' && !s.event) {
+  if (!s.event && !s.raid && s.pos.k === 'edge') maybeRaid(g, s, k);
+  if (!s.event && !s.raid && s.pos.k === 'edge' && k % TUNING.EVENT_EVERY === TUNING.EVENT_OFFSET) maybeEvent(g, s, k);
+  if (s.pos.k === 'edge' && !s.event && !s.raid) {
     const e = g.edges[s.pos.edge];
     const tile = legTile(e, s.pos.dir, s.pos.t);
     const cart = 0.6 + 0.4 * (s.res.cart / 100);
@@ -327,7 +360,8 @@ export function replay(g, decisions, toStep, heir = null, depart = false) {
     if (d.by !== 'p') continue;
     s = advanceTo(g, s, d.s);
     let c;
-    if (d.tw !== undefined) c = s.town && s.town.node === d.tw ? (d.a === 'go' ? townLeave(g, s) : townDo(g, s, { a: d.a, i: d.i })) : null;
+    if (d.raid !== undefined) c = s.raid && s.raid.n === d.raid ? raidDo(g, s, d) : null;
+    else if (d.tw !== undefined) c = s.town && s.town.node === d.tw ? (d.a === 'go' ? townLeave(g, s) : townDo(g, s, { a: d.a, i: d.i })) : null;
     else if (d.ev !== undefined) c = s.event && s.event.id === d.ev ? chooseEvent(g, s, d.i) : null;
     else c = choose(g, s, d.e, d.d);
     if (c) s = c;
