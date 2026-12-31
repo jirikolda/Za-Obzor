@@ -43,20 +43,26 @@ export function createRaidView(root, { onConfirm, onDone, still }) {
   let key = '', seedInt = 0, map = null, crew = [], pieces = [];
   let walls = new Map(), guards = new Map(), sel = { p: 0 }, vertical = 0, armed = false, played = false, timer = 0, frame = 0, flicker = 0, last = [];
 
-  const info = el('p', 'town-sub'), grid = el('div', 'raid-grid'), tray = el('div', 'raid-tray'), perks = el('p', 'raid-perks');
-  const msg = el('p', 'town-note'), row = el('div', 'raid-row');
+  const grid = el('div', 'raid-grid'), tray = el('div', 'raid-tray'), crewRow = el('div', 'raid-tray');
+  const msg = el('p', 'raid-caption'), row = el('div', 'raid-row');
   const button = (cls, text, fn) => { const b = el('button', cls, text); b.type = 'button'; b.addEventListener('click', fn); return b; };
-  const rotate = button('', T.rotate, () => { vertical ^= 1; say(`${T.rotate}: ${vertical ? T.vertical : T.horizontal}`); });
-  const reset = button('', T.reset, () => { clear(); say(T.help); draw(); });
-  const go = button('raid-go', T.confirm, confirm);
+  const symbol = (b, path, label) => {
+    b.innerHTML = `<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square" aria-hidden="true"><path d="${path}"/></svg>`;
+    b.setAttribute('aria-label', label);
+    b.title = label;
+    return b;
+  };
+  const rotate = symbol(button('', undefined, () => { vertical ^= 1; say(`${T.rotate}: ${vertical ? T.vertical : T.horizontal}`); }), 'M19 12a7 7 0 1 1-2.5-5.4M18 2v5h-5', T.rotate);
+  const reset = symbol(button('', undefined, () => { clear(); draw(); say(T.help); }), 'M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13M10 11v5M14 11v5', T.reset);
+  const go = symbol(button('raid-go', undefined, confirm), 'M4 13l5 5L20 6', T.confirm);
   const done = button('raid-go wide', T.done, () => onDone());
   msg.setAttribute('aria-live', 'polite');
   row.append(rotate, reset, go);
-  root.replaceChildren(info, grid, tray, row, msg, done, perks);
+  root.replaceChildren(grid, tray, crewRow, msg, row, done);
   const cells = Array.from({ length: N * N }, (_, i) => { const b = button('', undefined, () => tap(i)); grid.append(b); return b; });
 
   const say = (text) => { msg.textContent = text; };
-  function disarm() { armed = false; go.textContent = T.confirm; }
+  function disarm() { armed = false; go.classList.remove('armed'); }
   function clear() { walls = new Map(); guards = new Map(); sel = { p: 0 }; disarm(); }
 
   const takenCells = () => {
@@ -68,6 +74,16 @@ export function createRaidView(root, { onConfirm, onDone, still }) {
   const plan = () => ({ w: [...walls].map(([p, w]) => [p, w.c, w.v]), g: [...guards].map(([m, c]) => [m, c]) });
   const next = () => { const p = pieces.findIndex((_, i) => !walls.has(i)); return p >= 0 ? { p } : sel; };
 
+  function describe() {
+    if (sel.m !== undefined) {
+      const m = crew.find((x) => x.id === sel.m);
+      const notes = [T.perks[m.role], m.traits.includes('timid') ? T.timid : ''].filter(Boolean).join('; ');
+      return `${m.name} · ${roleName(m)}${notes ? ': ' + notes : ''}`;
+    }
+    const type = pieces[sel.p], left = pieces.filter((t, i) => t === type && !walls.has(i)).length;
+    return `${PIECES[type].cs} · zbývá ${left}`;
+  }
+
   function tap(i) {
     if (played) return;
     disarm();
@@ -76,7 +92,8 @@ export function createRaidView(root, { onConfirm, onDone, still }) {
       if (on.p !== undefined) { vertical = walls.get(on.p).v; walls.delete(on.p); sel = { p: on.p }; }
       else { guards.delete(on.m); sel = { m: on.m }; }
     } else if (sel.m !== undefined) {
-      if (!isFree(map, taken, [i]) || guards.size >= RAID.GUARDS) return say(T.noRoom);
+      if (!isFree(map, taken, [i])) return say(T.noRoom);
+      if (!guards.has(sel.m) && guards.size >= RAID.GUARDS) return say(T.full);
       guards.set(sel.m, i);
       sel = next();
     } else {
@@ -91,8 +108,8 @@ export function createRaidView(root, { onConfirm, onDone, still }) {
       walls.set(sel.p, { c: placed, v: vertical });
       sel = next();
     }
-    say(T.help);
     draw();
+    say(describe());
   }
 
   function draw(bandits = scoutSees(crew) || played ? map.bandits : [], trail = new Set()) {
@@ -127,44 +144,48 @@ export function createRaidView(root, { onConfirm, onDone, still }) {
   }
 
   function drawTray() {
-    const items = [];
+    const items = [], folk = [];
+    const choice = (name, label, pressed, fn) => {
+      const b = button('', undefined, fn);
+      b.append(icon(name));
+      b.setAttribute('aria-label', label);
+      b.setAttribute('aria-pressed', String(pressed));
+      return b;
+    };
     for (const type of Object.keys(PIECES)) {
       const all = pieces.map((t, i) => [t, i]).filter(([t]) => t === type);
       if (!all.length) continue;
       const left = all.filter(([, i]) => !walls.has(i));
-      const b = button('', undefined, () => { if (left.length) { sel = { p: left[0][1] }; disarm(); draw(); } });
-      b.append(icon(type === 'barrel' ? 'barrel' : `${type}_h`), el('span', '', `${PIECES[type].cs} ${left.length}×`));
-      b.setAttribute('aria-pressed', String(sel.m === undefined && pieces[sel.p] === type && left.length > 0));
+      const b = choice(type === 'barrel' ? 'barrel' : `${type}_h`, `${PIECES[type].cs}, zbývá ${left.length}`,
+        sel.m === undefined && pieces[sel.p] === type && left.length > 0,
+        () => { if (left.length) { sel = { p: left[0][1] }; disarm(); draw(); say(describe()); } });
+      b.append(el('b', '', String(left.length)));
+      if (!left.length) b.classList.add('empty');
       items.push(b);
     }
     for (const m of fit(crew)) {
-      const b = button('', undefined, () => {
-        if (guards.has(m.id)) guards.delete(m.id);
-        else if (guards.size >= RAID.GUARDS) return say(T.noRoom);
+      const b = choice(person(m), `${m.name}, ${roleName(m)}`, sel.m === m.id, () => {
         sel = { m: m.id };
         disarm();
         draw();
+        say(describe());
       });
-      b.append(icon(person(m)), el('span', '', `${m.name} · ${roleName(m)}`));
-      b.setAttribute('aria-pressed', String(sel.m === m.id));
       if (guards.has(m.id)) b.classList.add('posted');
-      items.push(b);
+      folk.push(b);
     }
     tray.replaceChildren(...items);
-    const lines = [...new Set(fit(crew).filter((m) => T.perks[m.role]).map((m) => `${roleName(m)}: ${T.perks[m.role]}.`))];
-    for (const m of fit(crew)) if (m.traits.includes('timid')) lines.push(`${m.name}: ${T.timid}.`);
-    perks.textContent = `Hlídky nejvýš ${RAID.GUARDS}. ${lines.join(' ')}`;
+    crewRow.replaceChildren(...folk);
   }
 
   function confirm() {
     if (played) return;
     const out = judge(seedInt, map, crew, plan());
     if (!out) return;
-    if (!armed) { armed = true; go.textContent = `${T.confirm} ✓`; return say(T.sure); }
+    if (!armed) { armed = true; go.classList.add('armed'); return say(T.sure); }
     const names = new Map(crew.map((m) => [m.id, m.name]));
     if (!onConfirm(plan())) return;
     played = true;
-    row.hidden = tray.hidden = perks.hidden = true;
+    row.hidden = tray.hidden = crewRow.hidden = true;
     say(T.raiding);
     const longest = Math.max(0, ...out.attackers.map((a) => a.path.length));
     const finish = () => {
@@ -203,11 +224,10 @@ export function createRaidView(root, { onConfirm, onDone, still }) {
     clearTimeout(timer);
     played = false;
     disarm();
-    row.hidden = tray.hidden = perks.hidden = false;
+    row.hidden = tray.hidden = crewRow.hidden = false;
     done.hidden = true;
-    info.textContent = scoutSees(crew) ? T.scout : T.noScout;
-    say(T.help);
     draw();
+    say(`${scoutSees(crew) ? T.scout : T.noScout} ${T.help}`);
     clearInterval(flicker);
     if (!still()) flicker = setInterval(() => { // only the fire moves while the board is on screen
       if (!root.offsetParent) return clearInterval(flicker);
