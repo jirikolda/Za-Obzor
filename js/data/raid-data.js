@@ -1,11 +1,5 @@
-// Night raid minigame data. No logic here, see js/raid.js. Czech text; names appear only in the nominative.
-//
-// A map is 7x7, drawn already solved:
-//   .  grass      T  trees (bandits walk through, nothing can be built)     ^  rock, ~  stream (nobody passes)
-//   F H S C       the camp: fire, horses, supplies, tent
-//   B             a bandit
-//   l m  a log (3 cells), k j  crates (2), o p  a barrel (1), g h  a spot a guard can plug: all of these are grass at the start.
-// The pieces the player gets are the ones drawn, so every map has a solution (test/raid.test.mjs checks it).
+// Night raid minigame data. No logic here, see js/raid.js (it also makes the maps). Czech text; names appear only in the nominative.
+// Terrain letters: . grass · T tree · ^ rock · ~ stream · F H S C the camp (fire, horses, supplies, tent).
 
 export const RAID = {
   SIZE: 7,
@@ -26,31 +20,25 @@ export const PIECES = {
   barrel: { cs: 'Sud', len: 1 },
 };
 
-// MAPS[raid index] = variants; the seed picks one and turns or mirrors it.
-export const MAPS = [
-  [
-    ['TT.B.TT', 'T..o..T', '..gSl..', '.^HFl..', '..kkl..', 'T.....T', 'TTB..TT'],
-    ['TT...TT', 'T.....T', 'B.lll..', '.~HFSg.', '..kko..', 'T.....T', 'TT.B.TT'],
-  ],
-  [
-    ['TT.B.TT', 'T.o...T', '.^Skk..', '.hHFg.B', '.lll...', 'T.....T', 'TTB..TT'],
-    ['TT..BTT', 'T.....T', '..lll..', 'B.gFHk.', '..~S^k.', 'T..o..T', 'TTB..TT'],
-  ],
-  [
-    ['TTB..TT', 'Tlll..T', '.kFHg.B', '.kSCh..', 'B.jj...', 'T.....T', 'TT.B.TT'],
-    ['TT.B.TT', 'T..o..T', 'B.lSk..', '..lFk.B', '..lHg..', 'T..h..T', 'TTB..TT'],
-  ],
+// One per raid: how many things make the camp, the pieces handed out and how many bandits come. The generator only keeps
+// maps where the cheapest ring round the camp needs every piece and both guards, so there is nothing to spare.
+export const LEVELS = [
+  { camp: 3, pieces: ['log', 'crate', 'barrel'], rocks: [0, 2], bandits: 2 },
+  { camp: 3, pieces: ['log', 'crate', 'crate'], rocks: [1, 2], bandits: 3 },
+  { camp: 4, pieces: ['log', 'log', 'crate'], rocks: [1, 3], bandits: 4 },
 ];
 
 export const RAID_TEXT = {
   title: 'Noční přepadení',
   intro: 'Z lesa se ozývá praskání větví. Bandité obcházejí tábor. Je potřeba postavit obranu.',
   open: 'Postavit obranu',
+  goal: 'Bandité jdou na tábor! Rozestav obranu, aby se k němu nedostali.',
   waiting: 'Karavana stojí, dokud nerozhodnete. Zásoby se zatím neztrácejí.',
-  help: 'Vyber díl nebo hlídku a ťukni do mřížky. Ťuknutím na položený díl ho zase zvedneš.',
-  scout: 'Průzkum ukázal, odkud bandité přijdou.',
-  noScout: 'Bez průzkumu není vidět, odkud bandité přijdou.',
+  help: 'Vyber obrázek a ťukni do mřížky.',
   noRoom: 'Sem se to nevejde.',
+  edge: 'Na kraji lesa se stavět nedá.',
+  hint: 'Průzkum radí: zelený rámeček ukazuje dobré místo pro obranu.',
+  full: 'Hlídky mohou být nejvýš dvě. Jednu nejdřív zvedni z mřížky.',
   rotate: 'Otočit',
   horizontal: 'vodorovně',
   vertical: 'svisle',
@@ -60,6 +48,7 @@ export const RAID_TEXT = {
   raiding: 'Bandité se plíží k táboru…',
   held: 'Obrana vydržela. Bandité za svítání odtáhli a nechali po sobě mince.',
   broke: 'Bandité se dostali do tábora a něco odnesli.',
+  caught: 'Strážce jednoho banditu chytil.',
   lured: 'Vůně z kotlíku jednoho banditu zdržela až do rána.',
   halved: 'Smlouvání ztrátu zmenšilo na polovinu.',
   hurt: 'Při potyčce přišla hlídka k úrazu.',
@@ -70,10 +59,10 @@ export const RAID_TEXT = {
   lineBroke: 'Bandité pronikli do tábora a odnesli část zásob.',
   cell: { grass: 'tráva', T: 'les', '^': 'skála', '~': 'potok', F: 'oheň', H: 'koně', S: 'zásoby', C: 'stan', bandit: 'bandita', guard: 'hlídka' },
   perks: {
-    guard: 'na stráži hlídá i sousední pole',
+    guard: 'na stráži jednoho banditu chytí',
     cook: 'na stráži zdrží jednoho banditu',
-    wright: 'přidá jednu kládu',
-    scout: 'ukáže, kde bandité číhají',
+    wright: 'přidá jeden sud',
+    scout: 'poradí jedno dobré místo',
     trader: 'usmlouvá poloviční ztrátu',
     healer: 'nikdo nezůstane zraněný',
   },

@@ -1,53 +1,96 @@
 // Night raid rules. Pure: no DOM, no clock, no Math.random. A "plan" is what the player built:
 //   { w: [[piece index, first cell, vertical 0|1]], g: [[member id, cell]] }   cell = row * SIZE + column
 
-import { RAID, PIECES, MAPS } from './data/raid-data.js';
-import { hash2 } from './rng.js';
+import { RAID, PIECES, LEVELS } from './data/raid-data.js';
+import { hash2, mulberry32 } from './rng.js';
 import { fit } from './crew.js';
 
 const N = RAID.SIZE;
 const CAMP = 'FHSC';
-const SALT = { map: 300001, turn: 300002, at: 300003, hurt: 300004, who: 300005 };
+const SALT = { map: 300001, at: 300003, hurt: 300004, who: 300005 };
 
 // Progress at which raid `n` of this journey becomes due.
 export const raidAt = (seedInt, n) => RAID.AT[n] + hash2(n, SALT.at, seedInt) * RAID.JITTER;
 
-// One of the 8 ways to turn and mirror the square.
-function turn(cell, t) {
-  let r = (cell / N) | 0, c = cell % N;
-  if (t & 1) c = N - 1 - c;
-  if (t & 2) r = N - 1 - r;
-  if (t & 4) [r, c] = [c, r];
-  return r * N + c;
+// Bandits lurk on the outer ring, where nothing can be built: the camp has to be ringed, they cannot be walled in.
+export const onEdge = (cell) => cell < N || cell >= N * (N - 1) || cell % N === 0 || cell % N === N - 1;
+const INNER = Array.from({ length: N * N }, (_, i) => i).filter((i) => !onEdge(i));
+const CORE = INNER.filter((i) => { const r = (i / N) | 0, c = i % N; return r > 1 && r < N - 2 && c > 1 && c < N - 2; }); // the middle 3x3
+
+// The cells to block so that nothing gets from outside into `region`.
+function ringOf(terrain, region) {
+  const ring = new Set();
+  for (const x of region) for (const y of near(x)) if (!region.has(y) && terrain[y] !== '^' && terrain[y] !== '~') ring.add(y);
+  return ring;
 }
 
-// The map of raid `n`: terrain per cell, where the bandits lurk, the pieces handed out and the drawn solution.
-export function raidMap(seedInt, n, variant = null, t = null) {
-  const list = MAPS[n], v = variant ?? Math.floor(hash2(n, SALT.map, seedInt) * list.length);
-  const way = t ?? Math.floor(hash2(n, SALT.turn, seedInt) * 8);
-  const terrain = Array(N * N).fill('.'), bandits = [], groups = {}, spots = [];
-  [...list[v].join('')].forEach((ch, i) => {
-    const at = turn(i, way);
-    if ('T^~'.includes(ch) || CAMP.includes(ch)) terrain[at] = ch;
-    else if (ch === 'B') bandits.push(at);
-    else if ('lmkjop'.includes(ch)) (groups[ch] || (groups[ch] = [])).push(at);
-    else if (ch === 'g' || ch === 'h') spots.push(at);
-  });
-  const type = { l: 'log', m: 'log', k: 'crate', j: 'crate', o: 'barrel', p: 'barrel' };
-  const keys = Object.keys(groups).sort((a, b) => groups[b].length - groups[a].length || (a < b ? -1 : 1));
-  const pieces = keys.map((k) => type[k]);
-  const solution = {
-    w: keys.map((k, i) => { const c = groups[k].slice().sort((a, b) => a - b); return [i, c[0], c.length > 1 && c[1] - c[0] === N ? 1 : 0]; }),
-    g: spots.sort((a, b) => a - b),
-  };
-  return { n, terrain, bandits, pieces, solution };
+// Every ring that could close off the camp: round it, or round it together with some of the middle cells.
+function rings(terrain, camp) {
+  const rest = CORE.filter((c) => !camp.includes(c) && terrain[c] === '.');
+  return Array.from({ length: 1 << rest.length }, (_, bits) => ringOf(terrain, new Set([...camp, ...rest.filter((_, i) => bits & (1 << i))])));
+}
+
+// Lays the pieces (longest first) exactly on the cells of `ring`, leaving one cell for each guard. Null if they do not fit.
+function cover(ring, pieces, p = 0) {
+  if (p === pieces.length) return ring.size <= RAID.GUARDS ? { w: [], g: [...ring].sort((a, b) => a - b) } : null;
+  for (const from of ring) for (let v = 0; v < (PIECES[pieces[p]].len > 1 ? 2 : 1); v++) {
+    const cells = pieceCells(pieces[p], from, v);
+    if (!cells || !cells.every((c) => ring.has(c))) continue;
+    const left = new Set(ring);
+    cells.forEach((c) => left.delete(c));
+    const out = cover(left, pieces, p + 1);
+    if (out) { out.w.unshift([p, from, v]); return out; }
+  }
+  return null;
+}
+
+// Takes `n` random items out of a copy of `list`.
+function draw(list, n, rnd) {
+  const bag = list.slice(), out = [];
+  while (out.length < n && bag.length) out.push(bag.splice(Math.floor(rnd() * bag.length), 1)[0]);
+  return out;
+}
+
+function attempt(level, rnd) {
+  const terrain = Array(N * N).fill('.');
+  const camp = draw(CORE, level.camp, rnd);
+  camp.forEach((c, i) => { terrain[c] = 'FHSC'[i]; });
+  const [lo, hi] = level.rocks;
+  const rocks = draw(INNER.filter((c) => !camp.includes(c)), lo + Math.floor(rnd() * (hi - lo + 1)), rnd);
+  const water = rnd() < 0.5;
+  for (const c of rocks) terrain[c] = water ? '~' : '^';
+  const need = level.pieces.reduce((a, t) => a + PIECES[t].len, RAID.GUARDS);
+  const all = rings(terrain, camp);
+  if (Math.min(...all.map((r) => r.size)) !== need) return null; // a cheaper ring would leave pieces to spare
+  for (const ring of all) {
+    if (ring.size !== need || [...ring].some(onEdge)) continue;
+    const solution = cover(ring, level.pieces);
+    if (solution) return { terrain, solution };
+  }
+  return null;
+}
+
+// The map of raid `n`, drawn from the journey's seed and the step it began at: terrain per cell, where the bandits lurk,
+// the pieces handed out and one solution.
+export function raidMap(seedInt, n, since = 0) {
+  const level = LEVELS[n], rnd = mulberry32(Math.floor(hash2(since * 4 + n, SALT.map, seedInt) * 4294967296));
+  let made = null;
+  while (!made) made = attempt(level, rnd);
+  const edge = Array.from({ length: N * N }, (_, i) => i).filter(onEdge);
+  const bandits = [];
+  for (const c of draw(edge, edge.length, rnd)) {
+    if (bandits.length < level.bandits && !bandits.some((b) => near(b).includes(c))) bandits.push(c);
+  }
+  for (const c of edge) if (!bandits.includes(c) && rnd() < 0.55) made.terrain[c] = 'T';
+  return { n, terrain: made.terrain, bandits, pieces: level.pieces.slice(), solution: made.solution };
 }
 
 const has = (crew, role) => fit(crew).some((m) => m.role === role);
 
 // What this crew brings to the map.
-export const raidPieces = (map, crew) => (has(crew, 'wright') ? [...map.pieces, 'log'] : map.pieces);
-export const scoutSees = (crew) => has(crew, 'scout');
+export const raidPieces = (map, crew) => (has(crew, 'wright') ? [...map.pieces, 'barrel'] : map.pieces);
+// A cell worth defending, if a scout is along; else -1.
+export const scoutHint = (map, crew) => (has(crew, 'scout') ? map.solution.w[0][1] : -1);
 
 // Cells a piece would take, or null if it leaves the map.
 export function pieceCells(type, cell, vertical) {
@@ -57,7 +100,7 @@ export function pieceCells(type, cell, vertical) {
 }
 
 // Whether every cell is bare grass with no piece or guard on it.
-export const isFree = (map, taken, cells) => !!cells && cells.every((c) => map.terrain[c] === '.' && !taken.has(c));
+export const isFree = (map, taken, cells) => !!cells && cells.every((c) => !onEdge(c) && map.terrain[c] === '.' && !taken.has(c));
 
 const near = (cell) => {
   const r = (cell / N) | 0, c = cell % N, out = [];
@@ -114,15 +157,15 @@ export function judge(seedInt, map, crew, plan) {
   if (!blocked) return null;
   const walls = new Set(blocked);
   plan.g.forEach(([, c]) => walls.delete(c));
-  let lure = 0;
+  let lure = 0, caught = 0;
   for (const [id, cell] of plan.g) {
     const m = crew.find((x) => x.id === id);
     const backed = near(cell).some((c) => blocked.has(c) || map.terrain[c] === '^');
     if (m.traits.includes('timid') && !backed) { blocked.delete(cell); continue; } // runs off
-    if (m.role === 'guard') near(cell).forEach((c) => blocked.add(c));
+    if (m.role === 'guard') caught = 1;
     if (m.role === 'cook') lure = 1;
   }
-  const attackers = map.bandits.slice(lure).map((b) => walk(map, blocked, b));
+  const attackers = map.bandits.slice(lure + caught).map((b) => walk(map, blocked, b));
   const breaches = attackers.filter((a) => a.in).length;
   const res = {};
   let who = -1, halved = false;
@@ -136,5 +179,5 @@ export function judge(seedInt, map, crew, plan) {
     res.coin = RAID.WIN.coin + 4 * map.n;
     res.morale = RAID.WIN.morale;
   }
-  return { attackers, breaches, lured: lure > 0, halved, who, effect: { res, ...(who >= 0 ? { hurt: { who: RAID.HURT_DAYS } } : {}) } };
+  return { attackers, breaches, caught: caught > 0, lured: lure > 0, halved, who, effect: { res, ...(who >= 0 ? { hurt: { who: RAID.HURT_DAYS } } : {}) } };
 }
