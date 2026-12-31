@@ -8,7 +8,7 @@ import { drawEvent } from '../js/events.js';
 test('pacing: even when the crew decides everything, a typical crossing is within 10-40 days', () => {
   const days = [];
   for (let i = 0; i < 9; i++) {
-    const g = Object.assign(buildGraph(generateWorld('pace-' + i)), { raids: false });
+    const g = buildGraph(generateWorld('pace-' + i));
     const s = advanceTo(g, newGame(g, 0), 600 * 144);
     assert.ok(s.arrived);
     days.push(s.journal.find((j) => j.t === 'end').s / 144);

@@ -431,27 +431,3 @@ body.visiting #visit-btn { display: none; }
 .camp-older h3 { margin: 8px 0 4px; color: var(--lantern); }
 .camp-older ul { margin: 0; padding-left: 20px; display: grid; gap: 6px; font-size: 21px; line-height: 1.15; }
 @media (max-height: 460px) and (orientation: landscape) { .sheet .camp-scene { height: 230px; } }
-
-/* Night raid (raidview.js). */
-#raid-open { background: var(--lantern); color: var(--lantern-ink); border-color: var(--lantern); }
-.sheet#raidboard { max-height: 96%; }
-.raid-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; width: 100%; max-width: min(100%, 44vh); margin: 0 auto 8px; }
-.raid-grid button { position: relative; aspect-ratio: 1; min-width: 0; min-height: 0; padding: 2px; background: #3b5233; border: 0; }
-.raid-grid button.camp { background: #6b5a34; }
-.raid-grid button.wood { background: #26382a; }
-.raid-grid button.built { box-shadow: inset 0 0 0 2px var(--lantern); }
-.raid-grid button.trail { background: #7a3426; }
-.raid-grid canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
-.raid-grid small { position: absolute; left: 0; right: 0; bottom: 0; overflow: hidden; white-space: nowrap; font-size: 14px; line-height: 1; background: rgba(14, 18, 32, 0.85); }
-.raid-tray { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; margin-bottom: 8px; }
-.raid-tray button { display: flex; align-items: center; gap: 6px; min-width: 0; min-height: 44px; padding: 2px 6px; font-size: 18px; line-height: 1; text-align: left; }
-.raid-tray canvas { flex: none; width: 24px; height: 24px; image-rendering: pixelated; }
-.raid-tray button[aria-pressed="true"] { background: var(--lantern); border-color: var(--lantern); color: var(--lantern-ink); }
-.raid-tray button.posted { border-color: var(--hint); }
-.raid-row { position: sticky; bottom: -20px; display: flex; gap: 6px; margin-bottom: 8px; padding: 4px 0; background: var(--panel); }
-.raid-row button { flex: 1; padding: 0 6px; }
-.raid-row .raid-go { flex: 2; }
-.raid-go { background: var(--lantern); color: var(--lantern-ink); border-color: var(--lantern); }
-.raid-perks { margin: 0; font-size: 19px; color: var(--muted); }
-.raid-row[hidden], .raid-tray[hidden], .raid-perks[hidden], #raid-body .wide[hidden] { display: none; }
-#raid-open { margin-bottom: 8px; }

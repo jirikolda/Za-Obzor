@@ -4,7 +4,7 @@ import { generateWorld, BIOME_LABEL, terrainName } from './worldgen.js';
 import { buildMapImage, TILE } from './mapimage.js';
 import { createMapView, LEVELS, DEFAULT_LEVEL, FONT } from './mapview.js';
 import { buildGraph, legTile, aheadMix } from './roadgraph.js';
-import { newGame, tick, choose, chooseEvent, townDo, townLeave, raidDo, deckOf, logMoment, forkOptions, caravanXY, progress, weatherNow, TUNING } from './sim.js';
+import { newGame, tick, choose, chooseEvent, townDo, townLeave, deckOf, logMoment, forkOptions, caravanXY, progress, weatherNow, TUNING } from './sim.js';
 import { findEvent, describeEvent, describeOutcome } from './events.js';
 import { loadState, saveState, BAD_KEY, STEPS_PER_DAY } from './state.js';
 import { makeCode, readCode, mergeShelf, needsBackup, noteBackup, cleanCode } from './backup.js';
@@ -34,8 +34,6 @@ import { ask, waitMs, hasMore, heardOf, progressOf, achievementOf } from './talk
 import { createCampAnimator, sizeCamp, seats } from './campfire.js';
 import { TALK_TEXT, ROLE_CHAPTERS, ACHIEVEMENT_TEXT } from './data/talk-data.js';
 import { STORY_TITLE } from './data/story-data.js';
-import { createRaidView } from './raidview.js';
-import { RAID_TEXT } from './data/raid-data.js';
 
 const $ = (id) => document.getElementById(id);
 mountIcons();
@@ -97,7 +95,7 @@ function tap(clientX, clientY) {
   const px = clientX - r.left, py = clientY - r.top;
   const z = state.zoom;
   let best = -1, bestD = 34; // generous radius for fingertips
-  if (game && ((game.s.wait && state.forkOpen) || game.s.event || game.s.raid)) return; // the crossroads and event panels own the screen
+  if (game && ((game.s.wait && state.forkOpen) || game.s.event)) return; // the crossroads and event panels own the screen
   if (game) { // a tap on the caravan opens the crew screen (it wins over a town under it)
     const c = caravanXY(game.g, game.s);
     if (Math.hypot(((c.x * T + 3) - state.camX) * z - px, ((c.y * T + 3) - state.camY) * z - py) < bestD) { setCrew(true); return; }
@@ -175,13 +173,13 @@ function persistGame() {
 
 function focusCaravan() {
   const c = caravanXY(game.g, game.s);
-  centerOn(c.x, c.y, game.s.town ? 0.2 : (game.s.wait && state.forkOpen) || game.s.event || game.s.raid ? 0.3 : 0.5); // keep the caravan above the crossroads, event and town panels
+  centerOn(c.x, c.y, game.s.town ? 0.2 : (game.s.wait && state.forkOpen) || game.s.event ? 0.3 : 0.5); // keep the caravan above the crossroads, event and town panels
 }
 
 function updateStatus() {
   const s = game.s, day = Math.floor(s.step / STEPS_PER_DAY) + 1;
   const pct = s.arrived ? 100 : Math.round(progress(game.g, s) * 100);
-  const txt = s.arrived ? 'Cíl dosažen' : s.town ? 'Stojí ve městě' : s.wait ? 'Čeká na křižovatce' : s.raid ? RAID_TEXT.status : s.event ? 'Čeká na rozhodnutí' : 'Na cestě';
+  const txt = s.arrived ? 'Cíl dosažen' : s.town ? 'Stojí ve městě' : s.wait ? 'Čeká na křižovatce' : s.event ? 'Čeká na rozhodnutí' : 'Na cestě';
   $('status').innerHTML = `Den <b>${day}</b> · <b>${pct} %</b> · ${txt}`;
   updateSupplies();
   updateWeather();
@@ -372,35 +370,6 @@ function updateEvent() {
   panel.hidden = false;
   $('event-timer').textContent = crewTimerText(s.event.since);
 }
-
-// A night raid: the card only opens the board; nobody else decides it, however long it waits.
-function updateRaid() {
-  const s = game.s;
-  $('raid').hidden = !s.raid;
-  if (!s.raid) return;
-  $('raid-title').textContent = `${RAID_TEXT.title} ${s.raid.n + 1}/3`;
-  $('raid-timer').textContent = RAID_TEXT.waiting;
-  $('raid-text').textContent = RAID_TEXT.intro;
-  $('raid-open').textContent = RAID_TEXT.open;
-}
-const raidView = createRaidView($('raid-body'), {
-  still: () => matchMedia('(prefers-reduced-motion: reduce)').matches,
-  onConfirm(plan) {
-    const n = game && raidDo(game.g, game.s, plan);
-    if (!n) return false;
-    game.s = n;
-    persistGame();
-    state.follow = true;
-    refreshGame({ follow: true });
-    return true;
-  },
-  onDone: () => showSheet('raidboard', false),
-});
-$('raid-open').addEventListener('click', () => {
-  if (!game || !game.s.raid) return;
-  raidView.open(game.g, game.s);
-  showSheet('raidboard', true);
-});
 
 // ---- The town screen: the caravan stops in every town and asks what to do there ------------------
 
@@ -599,7 +568,6 @@ function refreshGame({ follow = false } = {}) {
   if (lifted || heard) repaintFog();
   updateFork();
   updateEvent();
-  updateRaid();
   updateTown();
   updateStatus();
   if (visiting) renderVisit();
@@ -646,7 +614,6 @@ function doTick(now = Date.now()) {
   else if (left) showNotice(`${left.name} už nepokračuje v cestě.`, 9000);
   else if (r.state.town && !prev.town) showNotice(`${TOWN_TEXT.arrive} ${townName(r.state.town.node)}.`, 7000);
   else if (!r.state.town && r.state.decisions.slice(prev.decisions.length).some((d) => d.tw !== undefined && d.by === 'c')) showNotice(TOWN_TEXT.crewDid, 8000);
-  else if (r.state.raid && !prev.raid) showNotice(RAID_TEXT.lineStart, 9000);
   else if (evNote) showNotice(evNote, 9000);
   else if (supNote) showNotice(supNote, 9000);
   else if (crew) showNotice(hadFork ? 'Posádka sama zvolila cestu a vyrazila.' : 'Posádka zatím na křižovatkách rozhodla sama.', 7000);
@@ -664,7 +631,7 @@ function openingEvent() {
   try { momentMemo = JSON.parse(localStorage.getItem(MOMENT_KEY)) || momentMemo; } catch (e) { /* storage unavailable */ }
   const { g, s } = game;
   const tile = s.pos.k === 'node' ? g.nodes[s.pos.node].tile : legTile(g.edges[s.pos.edge], s.pos.dir, s.pos.t);
-  const ctx = { step: s.step, biome: g.biome[tile], progress: progress(g, s), res: s.res, weather: weatherNow(g, s).id, crew: s.crew, items: s.items, flags: s.flags, moving: !(s.town || s.wait || s.event || s.raid) };
+  const ctx = { step: s.step, biome: g.biome[tile], progress: progress(g, s), res: s.res, weather: weatherNow(g, s).id, crew: s.crew, items: s.items, flags: s.flags, moving: !(s.town || s.wait || s.event) };
   const r = pickMoment(MOMENTS, ctx, momentMemo, Date.now(), Math.random(), Math.random());
   momentMemo = r.memo;
   try { localStorage.setItem(MOMENT_KEY, JSON.stringify(momentMemo)); } catch (e) { /* storage unavailable */ }
@@ -820,7 +787,6 @@ const SHEETS = [
   { id: 'crew', btn: 'crew-btn', close: 'crew-close' },
   { id: 'journal', btn: 'journal-btn', close: 'journal-close' },
   { id: 'camp', btn: 'camp-btn', close: 'camp-close' },
-  { id: 'raidboard', btn: 'raid-open', close: 'raidboard-close' },
 ];
 function showSheet(id, open) {
   for (const sh of SHEETS) {
@@ -990,7 +956,7 @@ const sceneArt = createSceneAnimator($('scene-cv'), { still: () => calm.matches 
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 new ResizeObserver(() => { if (visiting && game) renderVisit(); }).observe($('scene')); // rotation changes the scene's size
 loadSceneAssets().then(() => { if (visiting) renderVisit(); }); // the painted art; until it arrives (or if it fails) the scene is drawn from code
-const DECISION_PANELS = ['fork', 'event', 'raid', 'town'];
+const DECISION_PANELS = ['fork', 'event', 'town'];
 
 // The fork, event and town panels live over the map; while the visit screen is open they sit in its decision slot instead.
 function moveDecisionPanels(intoVisit) {
@@ -1040,7 +1006,7 @@ function renderVisit() {
   $('scene-tint').style.background = w.tint || 'transparent';
   sceneFx.set(w.id);
 
-  const pending = !!(s.wait || s.event || s.town || s.raid);
+  const pending = !!(s.wait || s.event || s.town);
   const d = digest(journalLines(g, s, townName, s.seen), pending ? 2 : VISIT.DIGEST_MAX), ul = $('digest-lines'); // a waiting decision keeps the digest short so it stays in reach
   $('digest-title').textContent = s.seen === 0 ? VISIT_TEXT.headingFirst : VISIT_TEXT.heading;
   ul.textContent = '';
@@ -1413,11 +1379,11 @@ $('digest-more').addEventListener('click', openJournal);
 // Coming back to the page: open the visit screen after a long absence, or when a decision turned up while away.
 function tickAndVisit() {
   if (!game) return;
-  const was = !!(game.s.wait || game.s.event || game.s.town || game.s.raid), before = game.s.step;
+  const was = !!(game.s.wait || game.s.event || game.s.town), before = game.s.step;
   doTick();
   const opened = openingEvent();
   if (!game || visiting) { if (opened) mapNotice(opened); return; }
-  const s = game.s, pending = !!(s.wait || s.event || s.town || s.raid);
+  const s = game.s, pending = !!(s.wait || s.event || s.town);
   if (s.step - s.seen >= VISIT.AWAY_STEPS || (pending && !was && s.step > before)) openVisit();
   if (opened) mapNotice(opened); // after openVisit, so it is held if the visit just opened
 }

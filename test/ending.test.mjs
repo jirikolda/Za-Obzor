@@ -12,7 +12,7 @@ import { ITEMS } from '../js/data/items-data.js';
 import { ITEM_EPILOGUE } from '../js/data/ending-data.js';
 
 const w = generateWorld('long-road');
-const g = Object.assign(buildGraph(w), { raids: false });
+const g = buildGraph(w);
 const town = (id) => w.towns[id].name;
 const done = advanceTo(g, newGame(g, 0), 600 * 144);
 const store = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)) }; };

@@ -3,7 +3,7 @@
 import { generateCrew } from './crew.js';
 import { pack, unpack } from './pack.js';
 
-export const SAVE_VERSION = 15;
+export const SAVE_VERSION = 14;
 export const WORLD_VERSION = 1; // bump when worldgen output changes; old saves would no longer match their map
 export const STEPS_PER_DAY = 144; // one step is 10 minutes
 export const SAVE_KEY = 'dlouha-cesta.save';
@@ -30,9 +30,6 @@ export function blankState(seed, nowMs) {
     dry: { food: 0, water: 0 }, // travelling steps with an empty store; null on journeys begun before this was counted
     decisions: [], // road: { s: step, n: node, e: edge, d: dir, by: 'p' player | 'c' crew }; event: { s, ev: id, i: choice, by }
     event: null, // { id, since, w, w2 } while the caravan waits on an event choice (w, w2: crew ids named in the text)
-    raid: null, // { n, since } while the caravan waits for the player to defend the camp (raid.js)
-    raids: 0, // raids that have happened or were skipped, at most RAID.AT.length
-    raidEnd: 0, // step the last raid was settled
     items: [], // keepsakes collected from events (js/data/items-data.js)
     heir: null, // what was brought from the last journey (js/ending.js `heirOptions`)
     ground: {}, // travelling steps per biome id: { [biome]: steps }
@@ -80,8 +77,6 @@ export const MIGRATIONS = {
   12: (r) => ({ ...r, v: 13, dry: null, chron: (r.journal || []).filter((j) => CHRON_TYPES.includes(j.t)).map((j) => [j.s, j.t, j.n]) }),
   // 13 -> 14: memories are told in chapters now, so the counts start again.
   13: (r) => ({ ...r, v: 14, talk: { at: r.talk?.at || 0, n: {} } }),
-  // 14 -> 15: night raids. Those the journey is already past are skipped by the sim.
-  14: (r) => ({ ...r, v: 15, raid: null, raids: 0, raidEnd: 0 }),
 };
 
 const isNum = (x) => typeof x === 'number' && Number.isFinite(x);
@@ -96,7 +91,6 @@ export function validate(s) {
     s.pos && (s.pos.k === 'node' ? isNum(s.pos.node) : s.pos.k === 'edge' && isNum(s.pos.edge) && isNum(s.pos.dir) && isNum(s.pos.t)) &&
     (s.wait === null || (s.wait && isNum(s.wait.node) && isNum(s.wait.since))) &&
     typeof s.arrived === 'boolean' &&
-    (s.raid === null || (s.raid && isNum(s.raid.n) && isNum(s.raid.since))) && isNum(s.raids) && isNum(s.raidEnd) &&
     (s.event === null || (s.event && typeof s.event.id === 'string' && isNum(s.event.since))) && !!s.evs && typeof s.evs === 'object' &&
     (s.town === null || (s.town && isNum(s.town.node) && isNum(s.town.since) && Array.isArray(s.town.done) && (!s.town.depart || (Array.isArray(s.pool) && s.pool.every(validMember))))) &&
     !!s.towns && typeof s.towns === 'object' && Array.isArray(s.heard) && isNum(s.seen) && Array.isArray(s.tips) && Array.isArray(s.items) && !!s.flags && typeof s.flags === 'object' && !!s.ground && typeof s.ground === 'object' && !!s.marks && typeof s.marks === 'object' && typeof s.heir === 'object' && !!s.talk && isNum(s.talk.at) && !!s.talk.n && typeof s.talk.n === 'object' &&

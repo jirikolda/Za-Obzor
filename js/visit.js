@@ -9,7 +9,6 @@ import { MILESTONE_BY_ID } from './land.js';
 import { deckOf, shownEvent, weatherNow } from './sim.js';
 import { SUPPLY_NOTE } from './data/supplies-data.js';
 import { BIOME_LABEL } from './worldgen.js';
-import { RAID_TEXT } from './data/raid-data.js';
 import { VISIT, PHASES, VISIT_TEXT, TACT_TEXT, LINE_TEXT, KIND, ICON_OF } from './data/visit-data.js';
 
 export const STEPS_PER_HOUR = 6;
@@ -30,7 +29,7 @@ export function phaseAt(hour) {
 // Whether the visit screen should open by itself: a decision waits, or the player has been away long enough.
 export function shouldOpen(s) {
   if (s.arrived) return s.step > s.seen;
-  if (s.wait || s.event || s.town || s.raid) return true;
+  if (s.wait || s.event || s.town) return true;
   return s.step - s.seen >= VISIT.AWAY_STEPS;
 }
 
@@ -40,7 +39,7 @@ export function sceneSpec(g, s) {
   const biome = g.biome[tile] >= 1 ? g.biome[tile] : 3;
   const hour = hourAt(s.step), phase = phaseAt(hour);
   const wx = weatherNow(g, s);
-  const mode = s.arrived ? 'end' : s.town ? 'town' : s.wait ? 'fork' : s.event || s.raid ? 'event' : 'road';
+  const mode = s.arrived ? 'end' : s.town ? 'town' : s.wait ? 'fork' : s.event ? 'event' : 'road';
   const town = s.pos.k === 'node' && g.nodes[s.pos.node].kind === 'town' ? s.pos.node : -1;
   const size = (mode === 'town' || mode === 'end') && town >= 0 ? townInfo(g, town, s.crew).size.id : 'town';
   const spec = { biome, hour, phase: phase.id, night: !!phase.night, weather: wx.id, mode, size, seed: g.seedInt, step: s.step };
@@ -89,8 +88,6 @@ function lineOf(rec, ctx) {
       const m = s.crew.find((x) => x.id === rec.n);
       return m ? mk(rec.t, fill(LINE_TEXT[rec.t], { name: m.name })) : null;
     }
-    case 'raid': return s.raid && s.raid.since === rec.s ? null : mk('event', RAID_TEXT.lineStart, 'biome');
-    case 'raidr': return mk('event', rec.c ? RAID_TEXT.lineBroke : RAID_TEXT.lineHeld, 'crew');
     case 'mark': {
       const m = MILESTONE_BY_ID.get(rec.n);
       return m ? mk('mark', m.cs, m.icon) : null;

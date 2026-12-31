@@ -11,7 +11,7 @@ import { LINE_ICONS } from '../js/data/visit-data.js';
 import { journalLines } from '../js/visit.js';
 
 const w = generateWorld('long-road');
-const g = Object.assign(buildGraph(w), { raids: false });
+const g = buildGraph(w);
 
 test('data: unique ids, one trigger each, known icons, every hinted land has a text', () => {
   assert.equal(MILESTONE_BY_ID.size, MILESTONES.length);
