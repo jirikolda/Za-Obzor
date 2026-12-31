@@ -454,6 +454,7 @@ body.visiting #visit-btn { display: none; }
 .raid-go { background: var(--lantern); color: var(--lantern-ink); border-color: var(--lantern); }
 .raid-row .raid-go.armed { background: var(--hint); border-color: var(--hint); }
 .raid-row[hidden], .raid-tray[hidden], #raid-body .wide[hidden] { display: none; }
+#raid-body > button.wide:not([hidden]) { margin-bottom: 8px; }
 .raid-goal { margin: 0 0 8px; font-size: 22px; line-height: 1.15; text-align: center; }
 .raid-grid button.edge canvas { filter: brightness(0.7); }
 .raid-grid button.advice::after { content: ''; position: absolute; inset: 0; box-shadow: inset 0 0 0 3px var(--hint); }

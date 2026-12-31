@@ -50,6 +50,9 @@ export const RAID_TEXT = {
   halved: 'Smlouvání ztrátu zmenšilo na polovinu.',
   hurt: 'Při potyčce přišla hlídka k úrazu.',
   done: 'Pokračovat v cestě',
+  answer: 'Takhle šlo tábor ubránit. Zelené rámečky ukazují, co zůstalo nekryté.',
+  showAnswer: 'Ukázat správné řešení',
+  showMine: 'Ukázat moji obranu',
   status: 'Přepadení',
   lineStart: 'V noci se k táboru přikradli bandité.',
   lineHeld: 'Noční hlídka bandity odrazila.',
@@ -63,5 +66,5 @@ export const RAID_TEXT = {
     trader: 'usmlouvá poloviční ztrátu',
     healer: 'nikdo nezůstane zraněný',
   },
-  timid: 'vydrží jen vedle hradby, skály nebo parťáka',
+  timid: 'vydrží jen vedle hradby, skály nebo parťáka (stačí i rohem)',
 };

@@ -65,7 +65,10 @@ function attempt(level, rnd) {
   for (const ring of all) {
     if (ring.size !== need || [...ring].some(onEdge)) continue;
     const solution = cover(ring, level.pieces);
-    if (solution) return { terrain, solution };
+    if (!solution) continue;
+    // every guard spot touches a piece or a rock, so that even a timid guard stays there
+    const solid = new Set([...ring].filter((c) => !solution.g.includes(c)));
+    if (solution.g.every((c) => around(c).some((x) => solid.has(x) || terrain[x] === '^'))) return { terrain, solution };
   }
   return null;
 }
@@ -85,10 +88,32 @@ export function raidMap(seedInt, n, since = 0) {
   return { n, terrain: made.terrain, bandits, pieces: level.pieces.slice(), solution: made.solution };
 }
 
+// The up to eight cells around one.
+const around = (cell) => {
+  const r = (cell / N) | 0, c = cell % N, out = [];
+  for (let y = Math.max(0, r - 1); y <= Math.min(N - 1, r + 1); y++) {
+    for (let x = Math.max(0, c - 1); x <= Math.min(N - 1, c + 1); x++) if (y !== r || x !== c) out.push(y * N + x);
+  }
+  return out;
+};
+
 const has = (crew, role) => fit(crew).some((m) => m.role === role);
 
 // What this crew brings to the map.
-export const raidPieces = (map, crew) => (has(crew, 'wright') ? [...map.pieces, 'barrel'] : map.pieces);
+// Each guard the crew cannot field is made up for with a barrel, so the camp can always be held.
+export const raidPieces = (map, crew) => {
+  const missing = Math.max(0, RAID.GUARDS - fit(crew).length);
+  return [...map.pieces, ...Array(missing + (has(crew, 'wright') ? 1 : 0)).fill('barrel')];
+};
+
+// The stored solution played with this crew: the drawn pieces, and a guard (or a stand-in barrel) on each guard spot.
+export function solutionPlan(map, crew) {
+  const here = fit(crew), pieces = raidPieces(map, crew);
+  return {
+    w: [...map.solution.w, ...map.solution.g.slice(here.length).map((c, i) => [map.pieces.length + i, c, 0])],
+    g: map.solution.g.slice(0, here.length).map((c, i) => [here[i].id, c]),
+  };
+}
 // A cell worth defending, if a scout is along; else -1.
 export const scoutHint = (map, crew) => (has(crew, 'scout') ? map.solution.w[0][1] : -1);
 
@@ -160,7 +185,7 @@ export function judge(seedInt, map, crew, plan) {
   let lure = 0, caught = 0;
   for (const [id, cell] of plan.g) {
     const m = crew.find((x) => x.id === id);
-    const backed = near(cell).some((c) => blocked.has(c) || map.terrain[c] === '^');
+    const backed = around(cell).some((c) => blocked.has(c) || map.terrain[c] === '^');
     if (m.traits.includes('timid') && !backed) { blocked.delete(cell); continue; } // runs off
     if (m.role === 'guard') caught = 1;
     if (m.role === 'cook') lure = 1;

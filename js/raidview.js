@@ -1,7 +1,7 @@
 // The night raid screen: the grid, the tray of pieces and guards, and the bandits' walk. Rules live in raid.js.
 
 import { RAID, PIECES, RAID_TEXT as T } from './data/raid-data.js';
-import { raidMap, raidPieces, scoutHint, pieceCells, isFree, onEdge, judge } from './raid.js';
+import { raidMap, raidPieces, scoutHint, pieceCells, isFree, onEdge, judge, solutionPlan } from './raid.js';
 import { fit, roleName } from './crew.js';
 import { ART, ART_CELL } from './data/raid-art.js';
 
@@ -43,7 +43,7 @@ const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls)
 // `root` is the sheet's body. `onConfirm(plan)` settles the raid and returns false if it could not.
 export function createRaidView(root, { onConfirm, onDone, still }) {
   let key = '', seedInt = 0, map = null, crew = [], pieces = [];
-  let walls = new Map(), guards = new Map(), sel = { p: 0 }, vertical = 0, armed = false, played = false, walk = 0, walkers = [], frame = 0, flicker = 0, last = [];
+  let walls = new Map(), guards = new Map(), sel = { p: 0 }, vertical = 0, armed = false, played = false, walk = 0, walkers = [], reveal = 0, showing = false, ended = [], result = '', frame = 0, flicker = 0, last = [];
 
   const grid = el('div', 'raid-grid'), tray = el('div', 'raid-tray'), crewRow = el('div', 'raid-tray');
   const msg = el('p', 'raid-caption'), row = el('div', 'raid-row');
@@ -58,9 +58,11 @@ export function createRaidView(root, { onConfirm, onDone, still }) {
   const reset = symbol(button('', undefined, () => { clear(); draw(); say(T.help); }), 'M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13M10 11v5M14 11v5', T.reset);
   const go = symbol(button('raid-go', undefined, confirm), 'M4 13l5 5L20 6', T.confirm);
   const done = button('raid-go wide', T.done, () => onDone());
+  // After a lost night the board can show how the camp could have been held, and back.
+  const flip = button('wide', '', () => answer(!showing));
   msg.setAttribute('aria-live', 'polite');
   row.append(rotate, reset, go);
-  root.replaceChildren(el('p', 'raid-goal', T.goal), grid, tray, crewRow, msg, row, done);
+  root.replaceChildren(el('p', 'raid-goal', T.goal), grid, tray, crewRow, msg, row, flip, done);
   const cells = Array.from({ length: N * N }, (_, i) => { const b = button('', undefined, () => tap(i)); grid.append(b); return b; });
 
   const say = (text) => { msg.textContent = text; };
@@ -118,6 +120,7 @@ export function createRaidView(root, { onConfirm, onDone, still }) {
 
   function draw(bandits = map.bandits, trail = new Set()) {
     last = [bandits, trail];
+    if (!showing) ended = last;
     const taken = takenCells();
     cells.forEach((b, i) => {
       const t = map.terrain[i], on = taken.get(i), bandit = bandits.includes(i);
@@ -198,10 +201,38 @@ export function createRaidView(root, { onConfirm, onDone, still }) {
       if (out.lured && out.breaches) lines.push(T.lured);
       if (out.halved) lines.push(T.halved);
       if (out.who >= 0) lines.push(`${T.hurt} (${names.get(out.who)})`);
-      say(lines.join(' · '));
+      result = lines.join(' · ');
+      say(result);
       done.hidden = false;
+      if (out.breaches) {
+        flip.hidden = false;
+        flip.textContent = T.showAnswer;
+        reveal = setTimeout(() => answer(true), still() ? 0 : 1800);
+      }
     };
     march(out.attackers.map((a) => a.path), finish);
+  }
+
+  function answer(on) {
+    clearTimeout(reveal);
+    showing = on;
+    flip.textContent = on ? T.showMine : T.showAnswer;
+    for (const w of walkers) w.style.visibility = on ? 'hidden' : '';
+    if (!on) {
+      say(result);
+      return draw(...ended);
+    }
+    const mine = [walls, guards], left = takenCells();
+    const right = solutionPlan(map, crew);
+    walls = new Map(right.w.map(([p, c, v]) => [p, { c, v }]));
+    guards = new Map(right.g);
+    const missed = [...takenCells().keys()].filter((c) => !left.has(c));
+    const keep = ended;
+    draw(map.bandits, new Set()); // draws from walls and guards, so it has to happen before they are put back
+    ended = keep;
+    for (const c of missed) cells[c].classList.add('advice');
+    [walls, guards] = mine;
+    say(T.answer);
   }
 
   // The bandits walk their paths as sprites over the grid, gliding from cell to cell and leaving a trail behind.
@@ -234,6 +265,9 @@ export function createRaidView(root, { onConfirm, onDone, still }) {
 
   function halt() {
     cancelAnimationFrame(walk);
+    clearTimeout(reveal);
+    showing = false;
+    flip.hidden = true;
     for (const w of walkers) w.remove();
     walkers = [];
   }
