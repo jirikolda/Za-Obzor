@@ -41,7 +41,6 @@ export const RAID_TEXT = {
   vertical: 'svisle',
   reset: 'Znovu',
   confirm: 'Potvrdit obranu',
-  unfinished: 'Nejdřív rozestav všechny díly a obě hlídky.',
   sure: 'Obrana je konečná. Potvrď ještě jednou.',
   raiding: 'Bandité se plíží k táboru…',
   held: 'Obrana vydržela. Bandité za svítání odtáhli a nechali po sobě mince.',

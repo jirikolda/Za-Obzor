@@ -181,7 +181,6 @@ export function createRaidView(root, { onConfirm, onDone, still }) {
 
   function confirm() {
     if (played) return;
-    if (walls.size < pieces.length || guards.size < Math.min(RAID.GUARDS, fit(crew).length)) { disarm(); return say(T.unfinished); }
     const out = judge(seedInt, map, crew, plan());
     if (!out) return;
     if (!armed) { armed = true; go.classList.add('armed'); return say(T.sure); }
