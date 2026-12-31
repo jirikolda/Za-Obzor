@@ -36,12 +36,14 @@ function scenery(t, i, frame) {
   return [`grass${v % 4}`];
 }
 
+const STEP_MS = 600; // one cell of a bandit's walk
+
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 
 // `root` is the sheet's body. `onConfirm(plan)` settles the raid and returns false if it could not.
 export function createRaidView(root, { onConfirm, onDone, still }) {
   let key = '', seedInt = 0, map = null, crew = [], pieces = [];
-  let walls = new Map(), guards = new Map(), sel = { p: 0 }, vertical = 0, armed = false, played = false, timer = 0, frame = 0, flicker = 0, last = [];
+  let walls = new Map(), guards = new Map(), sel = { p: 0 }, vertical = 0, armed = false, played = false, walk = 0, walkers = [], frame = 0, flicker = 0, last = [];
 
   const grid = el('div', 'raid-grid'), tray = el('div', 'raid-tray'), crewRow = el('div', 'raid-tray');
   const msg = el('p', 'raid-caption'), row = el('div', 'raid-row');
@@ -189,7 +191,6 @@ export function createRaidView(root, { onConfirm, onDone, still }) {
     played = true;
     row.hidden = tray.hidden = crewRow.hidden = true;
     say(T.raiding);
-    const longest = Math.max(0, ...out.attackers.map((a) => a.path.length));
     const finish = () => {
       const lines = [out.breaches ? T.broke : T.held];
       for (const [k, v] of Object.entries(out.effect.res)) lines.push(`${{ food: 'Jídlo', water: 'Voda', coin: 'Mince', morale: 'Nálada' }[k]} ${v > 0 ? '+' : '−'}${Math.abs(v)}`);
@@ -200,16 +201,41 @@ export function createRaidView(root, { onConfirm, onDone, still }) {
       say(lines.join(' · '));
       done.hidden = false;
     };
-    let k = 0;
-    const frame = () => {
-      const at = out.attackers.map((a) => a.path[Math.min(k, a.path.length - 1)]);
-      const trail = new Set(out.attackers.flatMap((a) => a.path.slice(0, k)));
-      draw(at, trail);
-      if (++k < longest) timer = setTimeout(frame, 450);
+    march(out.attackers.map((a) => a.path), finish);
+  }
+
+  // The bandits walk their paths as sprites over the grid, gliding from cell to cell and leaving a trail behind.
+  function march(paths, finish) {
+    const longest = Math.max(1, ...paths.map((p) => p.length)) - 1; // in steps
+    walkers = paths.map((_, i) => {
+      const cv = canvas(1, 1), ctx = cv.getContext('2d');
+      if (ctx && atlas.complete) paint(ctx, `bandit_${i % 2 ? 'f' : 'm'}`);
+      cv.className = 'raid-walker';
+      grid.append(cv);
+      return cv;
+    });
+    const from = performance.now();
+    let drawn = -1;
+    const tick = (now) => {
+      const t = still() ? longest : Math.min(longest, Math.max(0, now - from) / STEP_MS), k = Math.floor(t);
+      if (k !== drawn) { drawn = k; draw([], new Set(paths.flatMap((p) => p.slice(0, k)))); }
+      paths.forEach((p, i) => {
+        const at = Math.min(t, p.length - 1), j = Math.floor(at), f = at - j;
+        const a = cells[p[j]], b = cells[p[Math.min(j + 1, p.length - 1)]], w = walkers[i];
+        const hop = Math.sin(f * Math.PI) * a.offsetHeight * 0.1;
+        w.style.width = `${a.offsetWidth}px`;
+        w.style.transform = `translate(${a.offsetLeft + (b.offsetLeft - a.offsetLeft) * f}px, ${a.offsetTop + (b.offsetTop - a.offsetTop) * f - hop}px)`;
+      });
+      if (t < longest) walk = requestAnimationFrame(tick);
       else finish();
     };
-    if (still()) { k = longest - 1; }
-    frame();
+    tick(from);
+  }
+
+  function halt() {
+    cancelAnimationFrame(walk);
+    for (const w of walkers) w.remove();
+    walkers = [];
   }
 
   // Shows the pending raid. What was built so far stays when the sheet is closed and opened again.
@@ -224,7 +250,7 @@ export function createRaidView(root, { onConfirm, onDone, still }) {
       const here = new Set(fit(crew).map((m) => m.id));
       for (const id of [...guards.keys()]) if (!here.has(id)) guards.delete(id);
     }
-    clearTimeout(timer);
+    halt();
     played = false;
     disarm();
     row.hidden = tray.hidden = crewRow.hidden = false;
