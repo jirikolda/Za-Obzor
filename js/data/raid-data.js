@@ -46,6 +46,7 @@ export const RAID_TEXT = {
   title: 'Noční přepadení',
   intro: 'Z lesa se ozývá praskání větví. Bandité obcházejí tábor. Je potřeba postavit obranu.',
   open: 'Postavit obranu',
+  goal: 'Bandité jdou na tábor! Rozestav obranu, aby se k němu nedostali.',
   waiting: 'Karavana stojí, dokud nerozhodnete. Zásoby se zatím neztrácejí.',
   help: 'Vyber obrázek a ťukni do mřížky.',
   scout: 'Průzkum ukázal, odkud bandité přijdou.',

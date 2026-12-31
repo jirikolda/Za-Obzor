@@ -58,7 +58,7 @@ export function createRaidView(root, { onConfirm, onDone, still }) {
   const done = button('raid-go wide', T.done, () => onDone());
   msg.setAttribute('aria-live', 'polite');
   row.append(rotate, reset, go);
-  root.replaceChildren(grid, tray, crewRow, msg, row, done);
+  root.replaceChildren(el('p', 'raid-goal', T.goal), grid, tray, crewRow, msg, row, done);
   const cells = Array.from({ length: N * N }, (_, i) => { const b = button('', undefined, () => tap(i)); grid.append(b); return b; });
 
   const say = (text) => { msg.textContent = text; };

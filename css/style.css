@@ -454,3 +454,4 @@ body.visiting #visit-btn { display: none; }
 .raid-row .raid-go.armed { background: var(--hint); border-color: var(--hint); }
 .raid-row[hidden], .raid-tray[hidden], #raid-body .wide[hidden] { display: none; }
 #raid-open { margin-bottom: 8px; }
+.raid-goal { margin: 0 0 8px; font-size: 22px; line-height: 1.15; text-align: center; }
