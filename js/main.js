@@ -373,15 +373,27 @@ function updateEvent() {
   $('event-timer').textContent = crewTimerText(s.event.since);
 }
 
-// A night raid: the card only opens the board; nobody else decides it, however long it waits.
+// A night raid takes over the screen: the board opens by itself and only its own "go on" button closes it, after the
+// night has been played out. Nothing else can be tapped and nobody else decides it.
+const raidLocked = () => !$('raidboard').hidden;
+const PAGE = 'body > header, body > main, body > nav, #status, #res';
 function updateRaid() {
-  const s = game.s;
-  $('raid').hidden = !s.raid;
-  if (!s.raid) return;
-  $('raid-title').textContent = `${RAID_TEXT.title} ${s.raid.n + 1}/3`;
-  $('raid-timer').textContent = RAID_TEXT.waiting;
-  $('raid-text').textContent = RAID_TEXT.intro;
-  $('raid-open').textContent = RAID_TEXT.open;
+  if (!game.s.raid || raidLocked()) return;
+  closeSheets();
+  if ($('trophy-pop').open) $('trophy-pop').close();
+  dismissHint();
+  raidView.open(game.g, game.s);
+  $('raidboard').hidden = false;
+  $('scrim').hidden = false;
+  for (const el of document.querySelectorAll(PAGE)) el.inert = true;
+  $('raidboard').scrollTop = 0;
+  $('raid-body').querySelector('button').focus({ preventScroll: true });
+}
+function closeRaid() {
+  $('raidboard').hidden = true;
+  $('scrim').hidden = true;
+  for (const el of document.querySelectorAll(PAGE)) el.inert = false;
+  if (game.s.raid) updateRaid();
 }
 const raidView = createRaidView($('raid-body'), {
   still: () => matchMedia('(prefers-reduced-motion: reduce)').matches,
@@ -394,14 +406,8 @@ const raidView = createRaidView($('raid-body'), {
     refreshGame({ follow: true });
     return true;
   },
-  onDone: () => showSheet('raidboard', false),
+  onDone: closeRaid,
 });
-$('raid-open').addEventListener('click', () => {
-  if (!game || !game.s.raid) return;
-  raidView.open(game.g, game.s);
-  showSheet('raidboard', true);
-});
-
 // ---- The town screen: the caravan stops in every town and asks what to do there ------------------
 
 const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
@@ -820,9 +826,9 @@ const SHEETS = [
   { id: 'crew', btn: 'crew-btn', close: 'crew-close' },
   { id: 'journal', btn: 'journal-btn', close: 'journal-close' },
   { id: 'camp', btn: 'camp-btn', close: 'camp-close' },
-  { id: 'raidboard', btn: 'raid-open', close: 'raidboard-close' },
 ];
 function showSheet(id, open) {
+  if (raidLocked()) return; // nothing may cover or dismiss a raid
   for (const sh of SHEETS) {
     const on = open && sh.id === id;
     if (!on && $(sh.id).hidden) { $(sh.btn).setAttribute('aria-expanded', 'false'); continue; }
@@ -990,7 +996,7 @@ const sceneArt = createSceneAnimator($('scene-cv'), { still: () => calm.matches 
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 new ResizeObserver(() => { if (visiting && game) renderVisit(); }).observe($('scene')); // rotation changes the scene's size
 loadSceneAssets().then(() => { if (visiting) renderVisit(); }); // the painted art; until it arrives (or if it fails) the scene is drawn from code
-const DECISION_PANELS = ['fork', 'event', 'raid', 'town'];
+const DECISION_PANELS = ['fork', 'event', 'town'];
 
 // The fork, event and town panels live over the map; while the visit screen is open they sit in its decision slot instead.
 function moveDecisionPanels(intoVisit) {

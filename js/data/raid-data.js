@@ -3,9 +3,9 @@
 
 export const RAID = {
   SIZE: 7,
-  AT: [0.2, 0.48, 0.74],  // journey progress at which each of the (at most 3) raids becomes due; it strikes at the next night
+  AT: [0.2, 0.48, 0.74],  // journey progress at which each of the (at most 3) raids becomes due; it strikes on the next night spent in a forest
   JITTER: 0.08,           // ...plus a seeded offset up to this
-  LATE: 0.15,             // a raid this far overdue (a save from before raids) is skipped
+  BIOME: 4,               // raids happen only in the forest
   GAP_STEPS: 144,         // at least a day between raids
   GUARDS: 2,              // crew members that can be posted
   HURT_CHANCE: 0.35,      // a posted guard gets hurt when bandits break in (no healer)
@@ -30,10 +30,7 @@ export const LEVELS = [
 
 export const RAID_TEXT = {
   title: 'Noční přepadení',
-  intro: 'Z lesa se ozývá praskání větví. Bandité obcházejí tábor. Je potřeba postavit obranu.',
-  open: 'Postavit obranu',
   goal: 'Bandité jdou na tábor! Rozestav obranu, aby se k němu nedostali.',
-  waiting: 'Karavana stojí, dokud nerozhodnete. Zásoby se zatím neztrácejí.',
   help: 'Vyber obrázek a ťukni do mřížky.',
   noRoom: 'Sem se to nevejde.',
   edge: 'Na kraji lesa se stavět nedá.',
@@ -44,6 +41,7 @@ export const RAID_TEXT = {
   vertical: 'svisle',
   reset: 'Znovu',
   confirm: 'Potvrdit obranu',
+  unfinished: 'Nejdřív rozestav všechny díly a obě hlídky.',
   sure: 'Obrana je konečná. Potvrď ještě jednou.',
   raiding: 'Bandité se plíží k táboru…',
   held: 'Obrana vydržela. Bandité za svítání odtáhli a nechali po sobě mince.',

@@ -94,14 +94,6 @@
       <button type="button" id="event-go" disabled>Rozhodnout</button>
       <p class="fork-note">Volba je trvalá.</p>
     </section>
-    <section class="fork" id="raid" aria-labelledby="raid-title" hidden>
-      <div class="fork-head">
-        <strong id="raid-title"></strong>
-      </div>
-      <p class="event-text" id="raid-text"></p>
-      <button type="button" id="raid-open" class="wide" aria-haspopup="dialog" aria-controls="raidboard"></button>
-      <p class="fork-sub" id="raid-timer"></p>
-    </section>
     <section class="fork town" id="town" aria-labelledby="town-title" hidden>
       <div class="fork-head">
         <strong id="town-title">Město</strong>
@@ -240,10 +232,9 @@
     <ul class="crew-traits" id="item-list"></ul>
   </section>
 
-  <section class="sheet" id="raidboard" role="dialog" aria-modal="true" aria-labelledby="raidboard-title" hidden>
+  <section class="sheet" id="raidboard" role="alertdialog" aria-modal="true" aria-labelledby="raidboard-title" hidden>
     <div class="sheet-head">
       <h2 id="raidboard-title">Noční přepadení</h2>
-      <button type="button" id="raidboard-close" aria-label="Zavřít">&times;</button>
     </div>
     <div id="raid-body"></div>
   </section>

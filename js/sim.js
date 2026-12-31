@@ -242,8 +242,8 @@ const isNight = (k) => { const h = (VISIT.START_HOUR + k / 6) % 24; return h >= 
 function maybeRaid(g, s, k) {
   if (g.raids === false || s.raids >= RAID.AT.length) return; // tests may switch raids off
   const p = progress(g, s);
-  while (s.raids < RAID.AT.length && p > raidAt(g.seedInt, s.raids) + RAID.LATE) s.raids++;
-  if (s.raids >= RAID.AT.length || p < raidAt(g.seedInt, s.raids) || !isNight(k)) return;
+  if (p < raidAt(g.seedInt, s.raids) || !isNight(k)) return;
+  if (g.biome[legTile(g.edges[s.pos.edge], s.pos.dir, s.pos.t)] !== RAID.BIOME) return; // bandits keep to the forest; a due raid waits for one
   if (s.raidEnd && k - s.raidEnd < RAID.GAP_STEPS) return;
   s.raid = { n: s.raids, since: k };
   s.raids++;
