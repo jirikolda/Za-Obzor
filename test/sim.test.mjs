@@ -9,7 +9,7 @@ import { serialize, parse, loadState, saveState, SAVE_KEY, BAD_KEY, SAVE_VERSION
 const SEEDS = ['long-road', 'a', 'b', 'c', 'd', 'e'];
 const cache = new Map();
 const world = (seed) => {
-  if (!cache.has(seed)) { const w = generateWorld(seed); cache.set(seed, [w, buildGraph(w)]); }
+  if (!cache.has(seed)) { const w = generateWorld(seed); cache.set(seed, [w, Object.assign(buildGraph(w), { raids: false })]); }
   return cache.get(seed);
 };
 const fakeStorage = () => { const m = new Map(); return { m, getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) }; };
@@ -214,12 +214,12 @@ const journey = (s) => ({ ...s, clock: null });
 
 test('world generation is reproducible per seed and differs between seeds', () => {
   const w1 = generateWorld('long-road'), w2 = generateWorld('long-road');
-  const g1 = buildGraph(w1), g2 = buildGraph(w2);
+  const g1 = Object.assign(buildGraph(w1), { raids: false }), g2 = Object.assign(buildGraph(w2), { raids: false });
   assert.deepEqual(g1.nodes, g2.nodes);
   assert.deepEqual(g1.edges, g2.edges);
   assert.equal(g1.startNode, g2.startNode);
   assert.equal(g1.destNode, g2.destNode);
-  const other = buildGraph(generateWorld('another-seed'));
+  const other = Object.assign(buildGraph(generateWorld('another-seed')), { raids: false });
   assert.notDeepEqual(g1.edges.map((e) => e.length), other.edges.map((e) => e.length));
 });
 

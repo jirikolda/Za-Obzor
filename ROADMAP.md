@@ -13,13 +13,15 @@ Slow web caravan game, mostly phones, about 4 short visits a day. A caravan cros
 
 - Campfire talk (`js/talk.js`, `js/campfire.js`, `js/campfolk.js`, `js/data/talk-data.js`; people art: `tools/convert-camp-assets.py`): from the visit screen; one new crew memory per 3 real hours, held by one random member (`tellerOf`) (each journey tells one of three chapters per role; hearing one person out is an achievement, `legacy.js`), otherwise remarks about the moment. No effect on supplies or the sim; heard counts in `s.talk`.
 
+- Night raids (`js/raid.js` rules, `js/raidview.js` screen, `js/data/raid-data.js` maps and text): at most 3 a journey, at night once progress passes `RAID.AT`. A 7x7 puzzle: logs, crates, barrels and up to 2 guards keep bandits from the camp. Maps are stored solved. Tests that play journeys set `g.raids = false`.
+
 - Code map: `main.js` UI and screens, `mapview.js` map camera, drawing and input, `sim.js` simulation, `state.js`/`pack.js` save.
 
 ## Design rules
 1. Time does the work. Missing a day is never a failure.
 2. Every visit has a surprise, even a 60-second one.
 3. One meaningful, permanent choice per visit.
-4. If the player is away, the crew decides by traits (forks, events and towns ~6 h).
+4. If the player is away, the crew decides by traits (forks, events and towns ~6 h). Exception: a night raid always waits for the player; nothing moves or is consumed.
 5. Soft failure only: no game over, no deaths, never a dead save.
 6. Simulation is lazy, pure, deterministic: step N uses `hash(seed, N)`, never a running RNG; capped catch-up; backwards clock ignored.
 7. Biomes, not the real world, set the mood: no real dates, seasons or weather. In-game time comes from the step.
@@ -31,7 +33,7 @@ Slow web caravan game, mostly phones, about 4 short visits a day. A caravan cros
 - No multiplayer.
 
 ## Code invariants
-- Save changes: bump `SAVE_VERSION` (now 14), add a migration (`state.js`). The stored form is packed (`pack.js`): a new journal field goes into `EXTRA`, a new decision shape into the packers. Map changes: `WORLD_VERSION`. Editing the event deck must not strand saves.
+- Save changes: bump `SAVE_VERSION` (now 15), add a migration (`state.js`). The stored form is packed (`pack.js`): a new journal field goes into `EXTRA`, a new decision shape into the packers. Map changes: `WORLD_VERSION`. Editing the event deck must not strand saves.
 - Player and crew decisions go to `decisions` and must replay exactly. Crew picks read traits and hash only, never `res`.
 - For crew actions or costs use `active()`/`fit()` (`crew.js`), not `s.crew` (keeps departed members). Minimum crew 3, max 8.
 - Append rumours at the end (picked by index).

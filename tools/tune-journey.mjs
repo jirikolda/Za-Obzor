@@ -65,7 +65,7 @@ function journey(g, every) {
 }
 
 const worlds = [];
-for (let i = 0; i < seeds; i++) worlds.push(buildGraph(generateWorld(i ? 'tune-' + i : 'long-road')));
+for (let i = 0; i < seeds; i++) worlds.push(Object.assign(buildGraph(generateWorld(i ? 'tune-' + i : 'long-road')), { raids: false }));
 const road = worlds.map((g) => g.distToDest[g.startNode]).sort((a, b) => a - b);
 const q = (a, p) => a[Math.min(a.length - 1, Math.floor(p * a.length))];
 console.log(`${seeds} seeds, shortest road start to destination: min ${q(road, 0)} median ${q(road, 0.5)} max ${q(road, 1)} tiles`);

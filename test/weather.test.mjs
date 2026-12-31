@@ -8,7 +8,7 @@ import { WEATHER, BIOME_WEATHER, FX } from '../js/data/weather-data.js';
 import { ICONS } from '../js/icons.js';
 import { EVENTS } from '../js/data/events.js';
 
-const g = buildGraph(generateWorld('long-road'));
+const g = Object.assign(buildGraph(generateWorld('long-road')), { raids: false });
 const SEED = g.seedInt;
 const count = (biome, n = 4000) => {
   const c = {};

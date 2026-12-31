@@ -9,7 +9,7 @@ import { EVENTS } from '../js/data/events.js';
 import { parse, serialize } from '../js/state.js';
 
 const w = generateWorld('long-road');
-const base = buildGraph(w);
+const base = Object.assign(buildGraph(w), { raids: false });
 const ev = (id, extra = {}) => ({ id, cs: 'Text.', ...extra });
 const two = (id, extra = {}) => ev(id, { choices: [{ cs: 'A', out: 'a', effect: { res: { food: -10 } } }, { cs: 'B', out: 'b' }], ...extra });
 const ctx = (o = {}) => ({ step: 1000, biome: 3, progress: 0.5, res: { food: 80, water: 80, morale: 70, cart: 100, coin: 50 }, weather: null, crew: generateCrew('long-road'), ...o });
