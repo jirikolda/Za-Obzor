@@ -4,31 +4,33 @@ import { generateWorld } from '../js/worldgen.js';
 import { buildGraph } from '../js/roadgraph.js';
 import { newGame, advanceTo, choose, forkOptions, raidDo, replay } from '../js/sim.js';
 import { raidMap, judge, planCells } from '../js/raid.js';
-import { MAPS } from '../js/data/raid-data.js';
+import { LEVELS } from '../js/data/raid-data.js';
 import { serialize, parse } from '../js/state.js';
 
 // Plain folk without perks or traits.
 const crew = [0, 1].map((id) => ({ id, name: `n${id}`, role: 'x', traits: [], skills: {}, morale: 50, rel: {} }));
 const solved = (map) => ({ w: map.solution.w, g: map.solution.g.map((c, i) => [i, c]) });
 
-test('every map, however turned, is solvable with its pieces and two plain guards', () => {
-  MAPS.forEach((list, n) => list.forEach((_, v) => {
-    for (let t = 0; t < 8; t++) {
-      const map = raidMap(1, n, v, t), plan = solved(map);
-      assert.ok(map.solution.g.length <= 2, `${n}/${v}`);
-      assert.ok(planCells(map, crew, plan), `${n}/${v}/${t} plan allowed`);
-      assert.equal(judge(1, map, crew, plan).breaches, 0, `${n}/${v}/${t} holds`);
-      assert.ok(judge(1, map, crew, { w: [], g: [] }).breaches > 0);
-      if (n > 0) assert.ok(judge(1, map, crew, { w: plan.w, g: [] }).breaches > 0, `${n}/${v}/${t} needs guards`);
+test('random maps are solvable, need every piece and both guards, and differ', () => {
+  for (let n = 0; n < LEVELS.length; n++) {
+    const looks = new Set();
+    for (let since = 0; since < 300; since++) {
+      const map = raidMap(7, n, since), plan = solved(map);
+      looks.add(map.terrain.join(''));
+      assert.equal(map.solution.g.length, 2, `${n}/${since}`);
+      assert.ok(planCells(map, crew, plan), `${n}/${since} plan allowed`);
+      assert.equal(judge(1, map, crew, plan).breaches, 0, `${n}/${since} holds`);
+      assert.ok(judge(1, map, crew, { w: plan.w, g: plan.g.slice(1) }).breaches > 0, `${n}/${since} no spare`);
     }
-  }));
+    assert.ok(looks.size > 280);
+  }
 });
 
-test('a plan may not overlap, leave the map or use a piece twice', () => {
-  const map = raidMap(1, 0, 0, 0), [p] = map.solution.w;
+test('a plan may not overlap, use a piece twice or build at the edge of the forest', () => {
+  const map = raidMap(1, 0), [p] = map.solution.w;
   assert.equal(planCells(map, crew, { w: [p, p], g: [] }), null);
-  assert.equal(planCells(map, crew, { w: [[0, 6, 0]], g: [] }), null);
-  assert.equal(planCells(map, crew, { w: [], g: [[0, 0]] }), null, 'no guard among the trees');
+  assert.equal(planCells(map, crew, { w: [[0, 0, 0]], g: [] }), null);
+  assert.equal(planCells(map, crew, { w: [], g: [[0, 3]] }), null);
 });
 
 test('a journey gets at most three raids, waits for each of them and replays exactly', () => {

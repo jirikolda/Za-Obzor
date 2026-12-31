@@ -1,7 +1,7 @@
 // The night raid screen: the grid, the tray of pieces and guards, and the bandits' walk. Rules live in raid.js.
 
 import { RAID, PIECES, RAID_TEXT as T } from './data/raid-data.js';
-import { raidMap, raidPieces, scoutSees, pieceCells, isFree, judge } from './raid.js';
+import { raidMap, raidPieces, scoutHint, pieceCells, isFree, onEdge, judge } from './raid.js';
 import { fit, roleName } from './crew.js';
 import { ART, ART_CELL } from './data/raid-art.js';
 
@@ -52,7 +52,7 @@ export function createRaidView(root, { onConfirm, onDone, still }) {
     b.title = label;
     return b;
   };
-  const rotate = symbol(button('', undefined, () => { vertical ^= 1; say(`${T.rotate}: ${vertical ? T.vertical : T.horizontal}`); }), 'M19 12a7 7 0 1 1-2.5-5.4M18 2v5h-5', T.rotate);
+  const rotate = symbol(button('', undefined, () => { vertical ^= 1; disarm(); drawTray(); say(`${T.rotate}: ${vertical ? T.vertical : T.horizontal}`); }), 'M19 12a7 7 0 1 1-2.5-5.4M18 2v5h-5', T.rotate);
   const reset = symbol(button('', undefined, () => { clear(); draw(); say(T.help); }), 'M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13M10 11v5M14 11v5', T.reset);
   const go = symbol(button('raid-go', undefined, confirm), 'M4 13l5 5L20 6', T.confirm);
   const done = button('raid-go wide', T.done, () => onDone());
@@ -91,6 +91,8 @@ export function createRaidView(root, { onConfirm, onDone, still }) {
     if (on) { // pick it up again
       if (on.p !== undefined) { vertical = walls.get(on.p).v; walls.delete(on.p); sel = { p: on.p }; }
       else { guards.delete(on.m); sel = { m: on.m }; }
+    } else if (onEdge(i)) {
+      return say(T.edge);
     } else if (sel.m !== undefined) {
       if (!isFree(map, taken, [i])) return say(T.noRoom);
       if (!guards.has(sel.m) && guards.size >= RAID.GUARDS) return say(T.full);
@@ -112,13 +114,13 @@ export function createRaidView(root, { onConfirm, onDone, still }) {
     say(describe());
   }
 
-  function draw(bandits = scoutSees(crew) || played ? map.bandits : [], trail = new Set()) {
+  function draw(bandits = map.bandits, trail = new Set()) {
     last = [bandits, trail];
     const taken = takenCells();
     cells.forEach((b, i) => {
       const t = map.terrain[i], on = taken.get(i), bandit = bandits.includes(i);
       let label = T.cell[t === '.' ? 'grass' : t];
-      b.className = 'rc';
+      b.className = `rc${onEdge(i) ? ' edge' : ''}${!played && !on && i === scoutHint(map, crew) ? ' advice' : ''}`;
       b.textContent = '';
       const cv = canvas(1, 1), ctx = cv.getContext('2d'), layers = scenery(t, i, frame).map((name) => [name]);
       if (trail.has(i)) layers.push(['trail']);
@@ -156,7 +158,7 @@ export function createRaidView(root, { onConfirm, onDone, still }) {
       const all = pieces.map((t, i) => [t, i]).filter(([t]) => t === type);
       if (!all.length) continue;
       const left = all.filter(([, i]) => !walls.has(i));
-      const b = choice(type === 'barrel' ? 'barrel' : `${type}_h`, `${PIECES[type].cs}, zbývá ${left.length}`,
+      const b = choice(type === 'barrel' ? 'barrel' : `${type}_${vertical ? 'v' : 'h'}`, `${PIECES[type].cs}, zbývá ${left.length}`,
         sel.m === undefined && pieces[sel.p] === type && left.length > 0,
         () => { if (left.length) { sel = { p: left[0][1] }; disarm(); draw(); say(describe()); } });
       b.append(el('b', '', String(left.length)));
@@ -191,7 +193,8 @@ export function createRaidView(root, { onConfirm, onDone, still }) {
     const finish = () => {
       const lines = [out.breaches ? T.broke : T.held];
       for (const [k, v] of Object.entries(out.effect.res)) lines.push(`${{ food: 'Jídlo', water: 'Voda', coin: 'Mince', morale: 'Nálada' }[k]} ${v > 0 ? '+' : '−'}${Math.abs(v)}`);
-      if (out.lured) lines.push(T.lured);
+      if (out.caught && out.breaches) lines.push(T.caught);
+      if (out.lured && out.breaches) lines.push(T.lured);
       if (out.halved) lines.push(T.halved);
       if (out.who >= 0) lines.push(`${T.hurt} (${names.get(out.who)})`);
       say(lines.join(' · '));
@@ -211,9 +214,9 @@ export function createRaidView(root, { onConfirm, onDone, still }) {
 
   // Shows the pending raid. What was built so far stays when the sheet is closed and opened again.
   function open(g, s) {
-    const fresh = `${s.seed}:${s.createdAt}:${s.raid.n}`;
+    const fresh = `${s.seed}:${s.createdAt}:${s.raid.n}:${s.raid.since}`;
     seedInt = g.seedInt;
-    map = raidMap(seedInt, s.raid.n);
+    map = raidMap(seedInt, s.raid.n, s.raid.since);
     crew = structuredClone(s.crew);
     pieces = raidPieces(map, crew);
     if (fresh !== key) { key = fresh; clear(); vertical = 0; }
@@ -227,7 +230,7 @@ export function createRaidView(root, { onConfirm, onDone, still }) {
     row.hidden = tray.hidden = crewRow.hidden = false;
     done.hidden = true;
     draw();
-    say(`${scoutSees(crew) ? T.scout : T.noScout} ${T.help}`);
+    say(scoutHint(map, crew) >= 0 ? T.hint : T.help);
     clearInterval(flicker);
     if (!still()) flicker = setInterval(() => { // only the fire moves while the board is on screen
       if (!root.offsetParent) return clearInterval(flicker);
