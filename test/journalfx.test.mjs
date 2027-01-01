@@ -4,7 +4,7 @@ import { fxParts } from '../js/visit.js';
 import { pack, unpack } from '../js/pack.js';
 
 test('journal effects: readable parts in store order', () => {
-  assert.deepEqual(fxParts({ morale: 3, food: -5 }), [{ text: 'jídlo −5', up: false }, { text: 'nálada +3', up: true }]);
+  assert.deepEqual(fxParts({ morale: 3, food: -5 }), [{ text: '− jídlo', up: false }, { text: '+ nálada', up: true }]);
   assert.deepEqual(fxParts(undefined), []);
 });
 

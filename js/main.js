@@ -1025,7 +1025,7 @@ function lineIcon(l) {
   el.width = el.height = 20;
   return el;
 }
-// The small "jídlo −5  nálada +3" row under a line, or nothing when the stores did not move.
+// The small "− jídlo  + nálada" row under a line, or nothing when the stores did not move.
 function lineFx(l) {
   const parts = fxParts(l.fx);
   if (!parts.length) return '';

@@ -70,8 +70,8 @@ const fill = (tpl, o) => tpl.replace(/\{(\w+)\}/g, (_, k) => o[k]);
 // An event is about the crew when it needs a trait, skill or pair; everything else comes from the land (biome, weather, road).
 export const eventIcon = (ev) => (ev.when && (ev.when.trait || ev.when.skill || ev.when.pair) ? 'crew' : 'biome');
 
-// A line's effect on the stores, ready to show, in the usual order: [{ text: 'jídlo −5', up: false }].
-export const fxParts = (fx = {}) => RES_KEYS.filter((k) => fx[k]).map((k) => ({ text: `${SUPPLY_LABEL[k].toLowerCase()} ${fx[k] > 0 ? '+' : '−'}${Math.abs(fx[k])}`, up: fx[k] > 0 }));
+// A line's effect on the stores, ready to show, in the usual order: [{ text: '− jídlo', up: false }].
+export const fxParts = (fx = {}) => RES_KEYS.filter((k) => fx[k]).map((k) => ({ text: `${fx[k] > 0 ? '+' : '−'} ${SUPPLY_LABEL[k].toLowerCase()}`, up: fx[k] > 0 }));
 
 // One record (journal entry or road decision) as { s, day, kind, text } or null when there is nothing to say.
 function lineOf(rec, ctx) {
