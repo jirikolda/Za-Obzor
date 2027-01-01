@@ -307,7 +307,7 @@ button:active { transform: translateY(1px); background: var(--line); }
 .vlines { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .vlines li { display: flex; gap: 8px; font-size: 22px; line-height: 1.1; color: var(--muted); }
 .vlines .lico { flex: none; width: 20px; height: 20px; image-rendering: pixelated; }
-.vfx { display: flex; flex-wrap: wrap; gap: 0 10px; font-size: 20px; }
+.vfx { display: flex; flex-wrap: wrap; gap: 0 10px; font-size: 16px; line-height: 1; }
 .vfx .up { color: #7fd6a0; }
 .vfx .down { color: #ff8a5c; }
 .vtag .lico { vertical-align: -4px; margin-right: 6px; }
