@@ -8,7 +8,7 @@ import { VISIT, PHASES, LOOK, TACT_TEXT, LINE_TEXT, KIND, LINE_ICONS, VISIT_TEXT
 import { hourAt, phaseAt, shouldOpen, sceneSpec, sceneCaption, sceneLabel, journalLines, digest, byDay } from '../js/visit.js';
 import { drawScene, sizeScene, createSceneAnimator } from '../js/scene.js';
 
-const w = generateWorld('long-road');
+const w = generateWorld('long-road', { ver: 1 }); // the walk below needs a long journey
 const g = buildGraph(w);
 const townName = (id) => w.towns[id].name;
 

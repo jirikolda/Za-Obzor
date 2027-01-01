@@ -6,7 +6,7 @@ import { createMapView, LEVELS, DEFAULT_LEVEL, FONT } from './mapview.js';
 import { buildGraph, legTile, aheadMix } from './roadgraph.js';
 import { newGame, tick, choose, chooseEvent, townDo, townLeave, raidDo, deckOf, logMoment, forkOptions, caravanXY, progress, weatherNow, TUNING } from './sim.js';
 import { findEvent, describeEvent, describeOutcome } from './events.js';
-import { loadState, saveState, BAD_KEY, STEPS_PER_DAY } from './state.js';
+import { loadState, saveState, BAD_KEY, STEPS_PER_DAY, WORLD_VERSION } from './state.js';
 import { makeCode, readCode, mergeShelf, needsBackup, noteBackup, cleanCode } from './backup.js';
 import { TRAIT_BY_ID, active, roleName, topSkills, CREW_SIZE } from './crew.js';
 import { ITEMS } from './data/items-data.js';
@@ -721,13 +721,14 @@ function build(seed, s0) {
   $('seed').value = seed;
   saveSeed(seed);
   persist();
-  if (!state.world || state.world.seed !== String(seed)) { // painting the map is the slowest part: keep it for this seed
-    const fresh = generateWorld(seed);
+  const ver = s0?.seed === seed ? s0.worldVer : WORLD_VERSION; // a journey stays on the map it began on
+  if (!state.world || state.world.seed !== String(seed) || state.world.ver !== ver) { // painting the map is the slowest part: keep it for this seed
+    const fresh = generateWorld(seed, { ver });
     const img = buildMapImage(fresh);
     const off = document.createElement('canvas');
     off.width = img.width; off.height = img.height;
     off.getContext('2d').putImageData(new ImageData(img.data, img.width, img.height), 0, 0);
-    state.world = { ...fresh, seed: String(seed) };
+    state.world = { ...fresh, seed: String(seed), ver };
     state.mapCanvas = off;
   }
   const world = state.world;
@@ -742,6 +743,7 @@ function build(seed, s0) {
       pendingNotice = 'Uložená cesta nesedí k této mapě. Začíná nová, stará zůstává stranou.';
     }
     s = newGame(g, Date.now(), pendingHeir, true);
+    s.worldVer = ver;
     pendingHeir = null;
     if (game) s.tips = game.s.tips.filter((t) => t !== 'story'); // a new world teaches nothing again, but has its own story
     if (canSave) saveState(s);

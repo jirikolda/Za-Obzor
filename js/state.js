@@ -4,7 +4,7 @@ import { generateCrew } from './crew.js';
 import { pack, unpack } from './pack.js';
 
 export const SAVE_VERSION = 15;
-export const WORLD_VERSION = 1; // bump when worldgen output changes; old saves would no longer match their map
+export const WORLD_VERSION = 2; // bump when worldgen output changes, and keep generateWorld able to build the older ones
 export const STEPS_PER_DAY = 144; // one step is 10 minutes
 export const SAVE_KEY = 'dlouha-cesta.save';
 export const BAD_KEY = 'dlouha-cesta.save.bad';
@@ -123,7 +123,7 @@ export function parse(text, migrations = MIGRATIONS) {
     if (!raw || raw.v !== from + 1) return { ok: false, error: 'invalid' };
     migrated = true;
   }
-  if (raw.worldVer !== WORLD_VERSION) return { ok: false, error: 'world' };
+  if (raw.worldVer !== 1 && raw.worldVer !== WORLD_VERSION) return { ok: false, error: 'world' };
   if (!validate(raw)) return { ok: false, error: 'invalid' };
   return { ok: true, state: raw, migrated };
 }

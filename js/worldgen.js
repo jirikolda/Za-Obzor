@@ -10,7 +10,8 @@ export const BIOME_LABEL = ['Moře', 'Jezero', 'Pláž', 'Pláně', 'Les', 'Pou�
 export const terrainName = (b) => (b === B.WATER ? 'Brod' : BIOME_LABEL[b]);
 
 // Cost of walking onto a tile. Shallow water is a ford or bridge; deep water is impassable.
-const STEP_COST = [Infinity, 14, 1.2, 1, 1.7, 1.5, 2.4, 3.2, 8, 12];
+const STEP_COST = [Infinity, 14, 1.2, 1, 1.7, 1.5, 2.4, 3.2, 8, 3];
+const SNOW_COST_V1 = 12; // world version 1 saves keep their old roads
 const TOWN_BIOMES = new Set([B.SAND, B.PLAINS, B.FOREST, B.DESERT, B.HILLS, B.MARSH]);
 const ROAD_DISCOUNT = 0.55;
 
@@ -120,7 +121,7 @@ function biomeNear(biome, size, x, y, r, set) {
   return false;
 }
 
-export function generateWorld(seedStr, { size = 192, townCount = 52 } = {}) {
+export function generateWorld(seedStr, { size = 192, townCount = 52, ver = 2 } = {}) {
   const t0 = typeof performance !== 'undefined' ? performance.now() : Date.now();
   const seedInt = hashString(String(seedStr));
   const rng = mulberry32(seedInt ^ 0xa5a5a5a5);
@@ -241,7 +242,7 @@ export function generateWorld(seedStr, { size = 192, townCount = 52 } = {}) {
 
   // 6. Road network. Pick links, then route each one over the terrain.
   const tileCost = new Float32Array(N);
-  for (let i = 0; i < N; i++) tileCost[i] = STEP_COST[biome[i]] * (1 + 0.35 * hash2(i % size, (i / size) | 0, seedInt ^ 0x51ed));
+  for (let i = 0; i < N; i++) tileCost[i] = (ver === 1 && biome[i] === B.SNOW ? SNOW_COST_V1 : STEP_COST[biome[i]]) * (1 + 0.35 * hash2(i % size, (i / size) | 0, seedInt ^ 0x51ed));
   const roadMask = new Uint8Array(N); // 0 none, 1 road, 2 bridge or ford
   const find = makePathfinder(size, 0.3);
   const costFn = (ni) => (roadMask[ni] ? tileCost[ni] * ROAD_DISCOUNT : tileCost[ni]);

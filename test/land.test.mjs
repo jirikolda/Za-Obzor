@@ -77,3 +77,11 @@ test('save: a v7 save migrates with empty counters', () => {
   assert.ok(r.ok && r.migrated);
   assert.deepEqual([r.state.ground, r.state.marks], [{}, {}]);
 });
+
+test('roads cross snow more often; world version 1 keeps the old roads', () => {
+  const snowTiles = (world) => world.edges.flatMap((e) => e.path).filter((t) => world.biome[t] === 9).length;
+  const old = generateWorld('long-road', { ver: 1 });
+  assert.equal(snowTiles(old), 0);
+  assert.ok(snowTiles(w) > 10);
+  assert.deepEqual(w.towns, old.towns);
+});
