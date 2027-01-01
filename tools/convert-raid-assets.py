@@ -92,6 +92,11 @@ dog = Image.new('RGBA', (16, 16))
 dog.putdata([COAT[c] for row in DOG for c in row])
 art['dog'] = dog.resize((T, T), Image.NEAREST)
 
+# the journal's raid icon: the bandit's head and shoulders
+b = S[11]
+side = min(b.width, round(b.height * 0.68))
+small(b.crop(((b.width - side) // 2, 0, (b.width + side) // 2, side)), 20, 20).save(ROOT / 'icons/ui/raid.png', optimize=True)
+
 # shelf packing into 8 columns of cells
 W, used, where = 8, set(), {}
 for name, img in sorted(art.items(), key=lambda kv: -kv[1].height * kv[1].width):

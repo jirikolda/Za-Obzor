@@ -95,8 +95,8 @@ function lineOf(rec, ctx) {
     }
     case 'bye': { const b = ITEMS[rec.n]?.bye; return b ? mk('bye', rec.c ? b.lost : b.text) : null; }
     case 'used': return ITEMS[rec.n] ? mk('bye', LINE_TEXT.wheel) : null;
-    case 'raid': return s.raid && s.raid.since === rec.s ? null : mk('event', RAID_TEXT.lineStart, 'biome');
-    case 'raidr': return mk('event', rec.c ? RAID_TEXT.lineBroke : RAID_TEXT.lineHeld, 'crew');
+    case 'raid': return s.raid && s.raid.since === rec.s ? null : mk('event', RAID_TEXT.lineStart, 'raid');
+    case 'raidr': return mk('event', rec.c ? RAID_TEXT.lineBroke : RAID_TEXT.lineHeld, 'raid');
     case 'mark': {
       const m = MILESTONE_BY_ID.get(rec.n);
       return m ? mk('mark', m.cs, m.icon) : null;

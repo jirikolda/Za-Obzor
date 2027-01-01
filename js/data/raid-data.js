@@ -55,8 +55,8 @@ export const RAID_TEXT = {
   showAnswer: 'Ukázat správné řešení',
   showMine: 'Ukázat moji obranu',
   status: 'Přepadení',
-  lineStart: 'V noci se k táboru přikradli bandité.',
-  lineHeld: 'Noční hlídka bandity odrazila.',
+  lineStart: 'Karavanu v noci napadli bandité!',
+  lineHeld: 'Obrana vydržela a bandité odtáhli s prázdnou.',
   lineBroke: 'Bandité pronikli do tábora a odnesli část zásob.',
   cell: { grass: 'tráva', T: 'les', '^': 'skála', '~': 'potok', F: 'oheň', H: 'koně', S: 'zásoby', C: 'stan', bandit: 'bandita', guard: 'hlídka' },
   perks: {

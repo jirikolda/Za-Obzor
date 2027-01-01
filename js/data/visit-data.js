@@ -110,6 +110,7 @@ export const LINE_ICONS = {
   road:  { img: 'signpost', cs: 'Křižovatka' },
   supply: { img: 'wagon', cs: 'Zásoby' },
   end:   { img: 'route', cs: 'Cíl' },
+  raid:  { img: 'raid', cs: 'Přepadení' },
 };
 export const ICON_OF = { town: 'town', act: 'town', road: 'road', low: 'supply', out: 'supply', end: 'end', left: 'crew', hurt: 'crew', well: 'crew', bye: 'crew' };
 

@@ -5,6 +5,7 @@ import { buildGraph } from '../js/roadgraph.js';
 import { newGame, advanceTo, choose, forkOptions, raidDo, replay } from '../js/sim.js';
 import { raidMap, raidPieces, judge, planCells } from '../js/raid.js';
 import { LEVELS } from '../js/data/raid-data.js';
+import { journalLines } from '../js/visit.js';
 import { serialize, parse } from '../js/state.js';
 
 // Plain folk without perks or traits.
@@ -51,6 +52,8 @@ test('a journey gets at most three raids, waits for each of them and replays exa
         assert.deepEqual(back.state.raid, s.raid);
         s = raidDo(g, s, { w: [], g: [] });
         assert.ok(s);
+        const lines = journalLines(g, s, () => 'x', held.raid.since).filter((l) => l.icon === 'raid');
+        assert.equal(lines.length, 2, 'the attack and how it ended');
       }
     }
     assert.ok(seen <= 3);
