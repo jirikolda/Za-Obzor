@@ -12,7 +12,7 @@
 //               trait:    'id'             someone with this trait; they become {who}
 //               skill:    { fix: 4 }       someone with at least this skill; they become {who}
 //               pair:     { rel: [lo, hi] }  two people whose relationship is in range: {who}, {who2}
-//               has: 'item'        the caravan carries it (js/data/items-data.js);  lacks: 'item'  it does not
+//               has: 'item'        the caravan carries it (or all of a list; js/data/items-data.js);  lacks: 'item'  it does not
 //               flag: 'id'         an earlier effect set it;  unflag: 'id'  none did
 //               after: days        with flag: at least this long ago
 //               same: true         with flag: {who}, {who2} are the people named when it was set (both still travelling)
@@ -93,7 +93,7 @@ const canLeave = (ev) => !!(ev.effect && ev.effect.leave) || (ev.choices || []).
 
 function remembered(w, ctx) {
   const items = ctx.items || [], flags = ctx.flags || {};
-  if (w.has && !items.includes(w.has)) return false;
+  if (w.has && ![].concat(w.has).every((i) => items.includes(i))) return false;
   if (w.lacks && items.includes(w.lacks)) return false;
   if (w.unflag && flags[w.unflag]) return false;
   if (w.flag && !(flags[w.flag] && ctx.step - flags[w.flag].s >= (w.after || 0) * STEPS_PER_DAY * (ctx.cooldownScale ?? 1))) return false;
@@ -253,7 +253,7 @@ export function validateDeck(deck) {
     if (ev.once !== undefined && typeof ev.once !== 'boolean') errs.push(`${at}: once must be true or false`);
     const w = ev.when || {};
     for (const k of Object.keys(w)) if (!['biome', 'progress', 'res', 'weather', 'trait', 'skill', 'pair', 'has', 'lacks', 'flag', 'unflag', 'after', 'same', 'hurt'].includes(k)) errs.push(`${at}: unknown condition ${k}`);
-    for (const k of ['has', 'lacks']) if (w[k] !== undefined && !(w[k] in ITEMS)) errs.push(`${at}: unknown item ${w[k]}`);
+    for (const k of ['has', 'lacks']) if (w[k] !== undefined && ![].concat(w[k]).every((i) => i in ITEMS)) errs.push(`${at}: unknown item ${w[k]}`);
     if ((w.after !== undefined || w.same) && !w.flag) errs.push(`${at}: after and same need flag`);
     if (w.biome && !(Array.isArray(w.biome) && w.biome.length && w.biome.every((b) => Number.isInteger(b) && b >= 0 && b <= 9))) errs.push(`${at}: bad biome list`);
     if (w.progress && !isRange(w.progress, 0, 1)) errs.push(`${at}: progress must be [lo, hi] within 0..1`);

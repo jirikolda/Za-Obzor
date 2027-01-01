@@ -73,7 +73,7 @@ export function heirOptions(s) {
     const { id, hurt, gone, rel, ...member } = m;
     return { heir: { type: 'crew', member: structuredClone(member) }, label: fill(HEIR_TEXT.crew, { name: m.name }), sub: fill(HEIR_TEXT.crewSub, { role: roleName(m) }) };
   });
-  for (const i of s.items) if (ITEMS[i]) out.push({ heir: { type: 'item', id: i }, label: fill(HEIR_TEXT.item, { item: ITEMS[i].cs }), sub: ITEMS[i].desc });
+  for (const i of s.items) if (ITEMS[i] && !ITEMS[i].who) out.push({ heir: { type: 'item', id: i }, label: fill(HEIR_TEXT.item, { item: ITEMS[i].cs }), sub: ITEMS[i].desc });
   const coin = Math.max(HEIR_COIN.MIN, Math.min(HEIR_COIN.MAX, Math.round(s.res.coin / 2)));
   out.push({ heir: { type: 'coin', n: coin }, label: HEIR_TEXT.coin, sub: fill(HEIR_TEXT.coinSub, { n: coin }) });
   return out;

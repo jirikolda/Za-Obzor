@@ -11,6 +11,7 @@ Slow web caravan game, mostly phones, about 4 short visits a day. A caravan cros
 
 - Moments (`js/data/moments-data.js`, `js/moments.js`): 450 no-choice, no-effect events logged to the journal on opening the game (map notice or visit screen), at most one per 60 min. Not drawn by the sim; timer in localStorage `longroad.moments`.
 
+- Things and companions (`js/data/items-data.js`, `events-items.js`): all in `s.items`; companions set a flag of the same id on joining and leave after `days` (`sim.js`).
 - Campfire talk (`js/talk.js`, `js/campfire.js`, `js/campfolk.js`, `js/data/talk-data.js`; people art: `tools/convert-camp-assets.py`): from the visit screen; one new crew memory per 3 real hours, held by one random member (`tellerOf`) (each journey tells one of three chapters per role; hearing one person out is an achievement, `legacy.js`), otherwise remarks about the moment. No effect on supplies or the sim; heard counts in `s.talk`.
 
 - Night raids happen only in forest and take over the screen until played out (`js/raid.js` rules, `js/raidview.js` screen, `js/data/raid-data.js` maps and text): at most 3 a journey, at night once progress passes `RAID.AT`. A 7x7 puzzle: logs, crates, barrels and up to 2 guards ring the camp; nothing is built on the outer ring. A caravan with the dog gets it as one extra 1-cell blocker. Maps are generated with no piece to spare (`raidMap`). Tests that play journeys set `g.raids = false`.

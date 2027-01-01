@@ -4,6 +4,7 @@
 // Trade-offs, no game over: low stores slow the caravan and sour the mood, but the pace never reaches zero.
 
 import { active, bestSkill as best } from './crew.js';
+import { BOON } from './data/items-data.js';
 import { SUPPLY, FORAGE_FOOD, WATER_FIND, THIRST, WEAR, WEATHER_SUPPLY } from './data/supplies-data.js';
 
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
@@ -11,15 +12,16 @@ const at = (table, biome) => (typeof table[biome] === 'number' ? table[biome] : 
 
 // What the crew's skills and the land do per day, before the step is applied. Exported so the UI and the tests
 // can show "per day" numbers without running the sim. Returns { eat, forage, drink, find, wear, repair }.
-export function dailyRates(crew, biome, wx = {}) {
+export function dailyRates(crew, biome, wx = {}, items = []) {
   const w = WEATHER_SUPPLY[wx.id] || {};
-  const heads = active(crew).length;
+  const has = (id) => items.includes(id);
+  const heads = active(crew).length + (has('musician') ? 1 : 0) + (has('child') ? BOON.CHILD_HEADS : 0);
   return {
-    eat: SUPPLY.FOOD_PER_HEAD * heads * (1 - SUPPLY.COOK_SAVING * best(crew, 'cook')),
-    forage: at(FORAGE_FOOD, biome) * (SUPPLY.FORAGE_NAV[0] + SUPPLY.FORAGE_NAV[1] * best(crew, 'nav')),
-    drink: SUPPLY.WATER_PER_HEAD * heads * at(THIRST, biome) * (w.thirst || 1),
+    eat: SUPPLY.FOOD_PER_HEAD * heads * (1 - SUPPLY.COOK_SAVING * best(crew, 'cook')) * (has('cat') ? BOON.CAT : 1),
+    forage: at(FORAGE_FOOD, biome) * (SUPPLY.FORAGE_NAV[0] + SUPPLY.FORAGE_NAV[1] * best(crew, 'nav')) + (has('rod') && [1, 2, 7].includes(biome) ? BOON.ROD_FOOD : 0),
+    drink: SUPPLY.WATER_PER_HEAD * heads * at(THIRST, biome) * (w.thirst || 1) * (has('waterskin') && biome === 5 ? BOON.WATERSKIN : 1) + (has('donkey') ? BOON.DONKEY_WATER : 0),
     find: at(WATER_FIND, biome) + (w.water || 0),
-    wear: at(WEAR, biome) + (w.wear || 0),
+    wear: (at(WEAR, biome) + (w.wear || 0)) * (has('donkey') ? BOON.DONKEY_WEAR : 1),
     repair: SUPPLY.REPAIR_BASE + SUPPLY.REPAIR_PER_FIX * best(crew, 'fix'),
   };
 }
@@ -49,7 +51,7 @@ export function resDelta(before, after) {
 // list of [kind, resource] pairs for stores that fell below LOW ('low') or ran out ('out') during the step.
 export function supplyStep(s, biome, wx) {
   const r = s.res, before = { food: r.food, water: r.water, cart: r.cart, morale: r.morale };
-  const d = dailyRates(s.crew, biome, wx), day = SUPPLY.DAY, low = SUPPLY.LOW;
+  const d = dailyRates(s.crew, biome, wx, s.items), day = SUPPLY.DAY, low = SUPPLY.LOW;
 
   r.food = clamp(r.food + (d.forage - d.eat) / day, 0, 100);
   r.water = clamp(r.water + (d.find - d.drink) / day, 0, 100);

@@ -323,6 +323,24 @@ export const KEEPSAKE = {
   rope:   { rows: ['.rrr.', 'r...r', '.rrr.'], pal: { r: '#c9a86a' } },
   herbs:  { rows: ['g.g.g', '.ggg.', '..k..'], pal: { g: '#56a04a', k: '#5a3d24' } },
   key:    { rows: ['yy...', 'y.yyy', 'yy..y'], pal: { y: '#f4c24e' } },
+  furs:      { rows: ['.b.b.', 'bbbbb', '.bbb.', 'b...b'], pal: { b: '#8a6446' } },
+  snowshoes: { rows: ['bb.bb', 'b.b.b', 'bb.bb', '.b.b.'], pal: { b: '#c9a86a' } },
+  waterskin: { rows: ['..k..', '.bbb.', 'bbbbb', '.bbb.'], pal: { b: '#7a4f2e', k: '#3a2616' } },
+  rod:       { rows: ['....b', '...bw', '..b.w', '.b..w', 'b...g'], pal: { b: '#9a6a3c', w: '#dfe7ee', g: '#a9b9c9' } },
+  wheel:     { rows: ['.bbb.', 'b.b.b', 'bbbbb', 'b.b.b', '.bbb.'], pal: { b: '#9a6a3c' } },
+  spyglass:  { rows: ['...yy', '..yy.', 'kyy..', 'kk...'], pal: { y: '#f4c24e', k: '#3a2616' } },
+  flute:     { rows: ['bkbkbkb'], pal: { b: '#c9a86a', k: '#5a3d24' } },
+  map:       { rows: ['ww.ww', 'wrwww', 'wwrw.', '.wwrw'], pal: { w: '#e6d5a8', r: '#c24b32' } },
+  writ:      { rows: ['wwww', 'wkkw', 'wkkw', 'wwrr'], pal: { w: '#f1e8d0', k: '#7b86a0', r: '#c24b32' } },
+  seeds:     { rows: ['.s.', 'bbb', 'bbb', '.b.'], pal: { b: '#b89a62', s: '#56a04a' } },
+  messenger: { rows: ['.ss.', '.rr.', 'rrrr', '.kk.', 'k..k'], pal: { s: '#e8b88a', r: '#c24b32', k: '#2a1d17' } },
+  musician:  { rows: ['.ss.', '.ggy', 'ggyy', '.kk.', 'k..k'], pal: { s: '#e8b88a', g: '#56a04a', y: '#f4c24e', k: '#2a1d17' } },
+  guide:     { rows: ['.kk.', '.ss.', 'bbbk', '.bbk', 'k..k'], pal: { s: '#e8b88a', b: '#5a6a8a', k: '#2a1d17' } },
+  donkey:    { rows: ['....g.g', '....ggg', 'gggggg.', 'gggggg.', 'k....k.'], pal: { g: '#8d8580', k: '#3a2616' } },
+  child:     { rows: ['.ss.', 'yyyy', '.yy.', '.k.k'], pal: { s: '#e8b88a', y: '#f4c24e', k: '#2a1d17' } },
+  cat:       { rows: ['....o.o', 'o...ooo', 'o.ooooo', '.oooo..', '.o..o..'], pal: { o: '#d98a3c' } },
+  raven:     { rows: ['..kk.', '.kkky', 'kkkk.', '.k.k.'], pal: { k: '#1c1c28', y: '#f4c24e' } },
+  merchant:  { rows: ['pppp', '.ss.', 'pppp', 'pypp', '.kk.'], pal: { p: '#6a3f6e', s: '#e8b88a', y: '#f4c24e', k: '#2a1d17' } },
 };
 
 const FOLK = { W: 15, H: 28 }; // cell of assets/scene/arrival.png (tools/convert-arrival-assets.py)
@@ -358,11 +376,12 @@ function arrival(c, W, H, rd, spec) {
     if (ready(A.folk)) paintPerson(c, m, p.x, p.y - FOLK.H);
     else blit(c, personSprite(m.role), p.x + 5, p.y);
   });
-  let x = 4;
+  let x = 4, y = H - 1;
   for (const id of spec.items || []) {
     const spr = KEEPSAKE[id];
     if (!spr) continue;
-    blit(c, spr, x, H - 1);
+    if (x + spr.rows[0].length > W - 4) { x = 4; y -= 7; } // a second row
+    blit(c, spr, x, y);
     x += spr.rows[0].length + 3;
   }
   if (spec.complete) { // bunting over the way in: nobody is missing

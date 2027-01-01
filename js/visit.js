@@ -1,5 +1,6 @@
 // Visit screen logic (item 14). Pure functions, no DOM, no clock: everything derives from the game state and the step count.
 
+import { ITEMS } from './data/items-data.js';
 import { STEPS_PER_DAY } from './state.js';
 import { legTile } from './roadgraph.js';
 import { findEvent, describeEvent, describeOutcome } from './events.js';
@@ -42,7 +43,7 @@ export function sceneSpec(g, s) {
   const wx = weatherNow(g, s);
   const mode = s.arrived ? 'end' : s.town ? 'town' : s.wait ? 'fork' : s.event || s.raid ? 'event' : 'road';
   const town = s.pos.k === 'node' && g.nodes[s.pos.node].kind === 'town' ? s.pos.node : -1;
-  const size = (mode === 'town' || mode === 'end') && town >= 0 ? townInfo(g, town, s.crew).size.id : 'town';
+  const size = (mode === 'town' || mode === 'end') && town >= 0 ? townInfo(g, town, s.crew, s.items).size.id : 'town';
   const spec = { biome, hour, phase: phase.id, night: !!phase.night, weather: wx.id, mode, size, seed: g.seedInt, step: s.step };
   // The arrival picture shows who made it and what they carried.
   if (mode === 'end') Object.assign(spec, { party: active(s.crew).map((m) => ({ role: m.role, g: m.g })), items: s.items.slice(), complete: s.crew.every((m) => m.gone === undefined) });
@@ -89,6 +90,8 @@ function lineOf(rec, ctx) {
       const m = s.crew.find((x) => x.id === rec.n);
       return m ? mk(rec.t, fill(LINE_TEXT[rec.t], { name: m.name })) : null;
     }
+    case 'bye': { const b = ITEMS[rec.n]?.bye; return b ? mk('bye', rec.c ? b.lost : b.text) : null; }
+    case 'used': return ITEMS[rec.n] ? mk('bye', LINE_TEXT.wheel) : null;
     case 'raid': return s.raid && s.raid.since === rec.s ? null : mk('event', RAID_TEXT.lineStart, 'biome');
     case 'raidr': return mk('event', rec.c ? RAID_TEXT.lineBroke : RAID_TEXT.lineHeld, 'crew');
     case 'mark': {

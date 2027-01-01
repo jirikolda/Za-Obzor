@@ -16,6 +16,7 @@ import { applyTown, crewPlan } from './town.js';
 import { TOWN } from './data/town-data.js';
 import { landStep } from './land.js';
 import { RAID } from './data/raid-data.js';
+import { ITEMS, BOON } from './data/items-data.js';
 import { raidAt, raidMap, judge } from './raid.js';
 
 export const TUNING = {
@@ -41,7 +42,7 @@ export const TUNING = {
 export const roll = (seedInt, step, salt = 0) => hash2(step, salt, seedInt);
 
 // Salts for event rolls; fork rolls use node ids (and node ids + 100000), so these never collide.
-const SALT = { chance: 200001, pick: 200002, bind: 200003, voice: 200004, choice: 200005, town: 200006 };
+const SALT = { chance: 200001, pick: 200002, bind: 200003, voice: 200004, choice: 200005, town: 200006, bye: 200007 };
 
 // The event deck in play. Tests may put their own on the road graph as `g.deck`.
 export const deckOf = (g) => g.deck || EVENTS;
@@ -127,6 +128,7 @@ function enterNode(g, s, nodeId, came, k) {
   const back = came ? { edge: came.edge, dir: -came.dir } : null;
   if (node.kind === 'town' && k > 0) {
     log(s, k, 'town', nodeId);
+    if (s.items.includes('messenger')) farewell(g, s, 'messenger', k);
     const seen = s.towns[nodeId] || (s.towns[nodeId] = { v: 0 });
     seen.v++;
     s.town = { node: nodeId, since: k, back, done: [], rum: null };
@@ -264,8 +266,31 @@ export function raidDo(g, s, plan) {
   return n;
 }
 
+// ---- Companions and things that act by themselves (data/items-data.js) ----
+
+function farewell(g, s, id, k) {
+  const bye = ITEMS[id].bye, paid = !bye.chance || roll(g.seedInt, k, SALT.bye) < bye.chance;
+  s.items = s.items.filter((x) => x !== id);
+  if (paid && bye.res) applyEffect(s, { res: bye.res }, { who: -1, who2: -1 });
+  log(s, k, 'bye', id, bye.chance && paid ? { c: 1 } : undefined);
+}
+
+function stepItems(g, s, k) {
+  for (const id of [...s.items]) {
+    const days = ITEMS[id]?.days, since = s.flags[id]?.s;
+    if (days && since !== undefined && k - since >= days * STEPS_PER_DAY) farewell(g, s, id, k);
+  }
+  const standing = s.town || s.wait || s.event || s.raid;
+  const lift = (s.items.includes('flute') && standing ? BOON.FLUTE : 0) + (s.items.includes('musician') ? BOON.MUSICIAN : 0);
+  if (lift && s.res.morale < BOON.MOOD_CAP) s.res.morale = Math.min(BOON.MOOD_CAP, s.res.morale + lift / STEPS_PER_DAY);
+}
+
+// How much faster the things aboard make the caravan over this land.
+const itemPace = (items, biome) => (biome === 9 && items.includes('snowshoes') ? BOON.SNOWSHOES : 1) * ((biome === 8 || biome === 9) && items.includes('guide') ? BOON.GUIDE : 1);
+
 function stepOnce(g, s) {
   const k = s.step;
+  stepItems(g, s, k);
   for (const m of s.crew) if (m.hurt && k >= m.hurt) { delete m.hurt; log(s, k, 'well', m.id); }
   if (s.town && k - s.town.since >= TUNING.TOWN_DELAY_STEPS) crewTown(g, s, k);
   if (s.wait && k - s.wait.since >= TUNING.CREW_DELAY_STEPS) applyChoice(g, s, crewPick(g, s), k, 'c');
@@ -284,12 +309,17 @@ function stepOnce(g, s) {
     const tile = legTile(e, s.pos.dir, s.pos.t);
     const cart = 0.6 + 0.4 * (s.res.cart / 100);
     const wx = weatherAt(g.seedInt, k, g.biome[tile]);
-    s.res.morale = Math.max(0, Math.min(100, s.res.morale + (wx.mood * TUNING.MOOD_PER_DAY_SCALE) / STEPS_PER_DAY));
+    s.res.morale = Math.max(0, Math.min(100, s.res.morale + (wx.mood * (s.items.includes('furs') && ['snow', 'blizzard', 'frost'].includes(wx.id) && wx.mood < 0 ? BOON.FURS : 1) * TUNING.MOOD_PER_DAY_SCALE) / STEPS_PER_DAY));
     const sup = supplyStep(s, g.biome[tile], wx); // eating, drinking, foraging, cart wear and repair; slows but never stops
     for (const [kind, what] of sup.marks) log(s, k, kind, what);
+    if (s.items.includes('wheel') && s.res.cart < BOON.WHEEL_AT) {
+      s.items = s.items.filter((x) => x !== 'wheel');
+      s.res.cart += BOON.WHEEL;
+      log(s, k, 'used', 'wheel');
+    }
     if (s.dry) for (const i of ['food', 'water']) if (s.res[i] <= 0) s.dry[i]++;
     const before = progress(g, s);
-    s.pos.t += TUNING.BASE_SPEED * TUNING.BIOME_SPEED[g.biome[tile]] * cart * wx.speed * sup.speed;
+    s.pos.t += TUNING.BASE_SPEED * TUNING.BIOME_SPEED[g.biome[tile]] * cart * wx.speed * sup.speed * itemPace(s.items, g.biome[tile]);
     if (s.pos.t >= e.length) enterNode(g, s, s.pos.dir === 1 ? e.b : e.a, { edge: s.pos.edge, dir: s.pos.dir }, k);
     else mark(s, legTile(e, s.pos.dir, s.pos.t));
     for (const id of landStep(s, g.biome[tile], before, progress(g, s))) log(s, k, 'mark', id);

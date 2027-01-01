@@ -12,6 +12,7 @@
 
 import { hash2 } from './rng.js';
 import { pickSpeaker, generateRecruit, active, bestSkill as best, CREW_SIZE } from './crew.js';
+import { BOON } from './data/items-data.js';
 import { terrainName } from './worldgen.js';
 import { TOWN, SIZES, PRICE_BIOME, RUMOURS, COMPASS } from './data/town-data.js';
 
@@ -22,13 +23,13 @@ const visits = (s, id) => (s.towns && s.towns[id] ? s.towns[id].v : 0);
 export const compassIndex = (dx, dy) => (Math.round(Math.atan2(-dy, dx) / (Math.PI / 4)) + 8) % 8;
 
 // What a town is and what it charges. `crew` gives the trade discount. Same seed and town, same answer.
-export function townInfo(g, townId, crew = []) {
+export function townInfo(g, townId, crew = [], items = []) {
   const node = g.nodes[townId];
   let r = hash2(townId, SALT.size, g.seedInt), acc = 0, size = SIZES[SIZES.length - 1];
   for (const z of SIZES) { acc += z.w; if (r < acc) { size = z; break; } }
   const mul = (0.8 + 0.4 * hash2(townId, SALT.price, g.seedInt)) * size.price;
   const biome = PRICE_BIOME[g.biome[node.tile]] || {};
-  const disc = 1 - Math.min(0.2, TOWN.TRADE_DISCOUNT * best(crew, 'trade'));
+  const disc = (1 - Math.min(0.2, TOWN.TRADE_DISCOUNT * best(crew, 'trade'))) * (items.includes('writ') ? BOON.WRIT : 1);
   const price = {};
   for (const k of Object.keys(TOWN.PRICE)) price[k] = Math.max(1, Math.ceil(TOWN.PRICE[k] * mul * (biome[k] || 1) * disc));
   const sell = { food: Math.floor(price.food * TOWN.SELL_RATE), water: Math.floor(price.water * TOWN.SELL_RATE) };
@@ -61,7 +62,7 @@ export function candidate(g, s, townId) {
 export function canTown(g, s, act) {
   const t = s.town;
   if (!t) return { ok: false, why: 'none' };
-  const info = townInfo(g, t.node, s.crew), res = s.res, coin = res.coin;
+  const info = townInfo(g, t.node, s.crew, s.items), res = s.res, coin = res.coin;
   const no = (why) => ({ ok: false, why });
   // Departure day: the wagon is only being loaded, so there is nothing to trade, rest at or hire.
   if (t.depart && !['buy', 'sell', 'rumour', 'pick'].includes(act && act.a)) return no('bad');
@@ -97,7 +98,7 @@ export function canTown(g, s, act) {
 export function applyTown(g, s, act) {
   const c = canTown(g, s, act);
   if (!c.ok) return c;
-  const t = s.town, info = townInfo(g, t.node, s.crew), res = s.res;
+  const t = s.town, info = townInfo(g, t.node, s.crew, s.items), res = s.res;
   switch (act.a) {
     case 'pick': {
       const on = s.crew.some((c) => c.id === act.i);

@@ -11,6 +11,7 @@ import { EVENTS_LAND2 } from './events-land2.js';
 import { EVENTS_SKY2 } from './events-sky2.js';
 import { EVENTS_CREW2 } from './events-crew2.js';
 import { EVENTS_FOLK2 } from './events-folk2.js';
+import { EVENTS_ITEMS } from './events-items.js';
 import { EVENTS_FATE } from './events-fate.js';
 
 const STARTER = [
@@ -208,4 +209,4 @@ const STARTER = [
   },
 ];
 
-export const EVENTS = [...STARTER, ...EVENTS_WORLD, ...EVENTS_CREW, ...EVENTS_LAND2, ...EVENTS_SKY2, ...EVENTS_CREW2, ...EVENTS_FOLK2, ...EVENTS_FATE];
+export const EVENTS = [...STARTER, ...EVENTS_WORLD, ...EVENTS_CREW, ...EVENTS_LAND2, ...EVENTS_SKY2, ...EVENTS_CREW2, ...EVENTS_FOLK2, ...EVENTS_FATE, ...EVENTS_ITEMS];

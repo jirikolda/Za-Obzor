@@ -294,7 +294,8 @@ function buildForkOptions() {
     const t0 = legTile(e, o.dir, 0), t1 = legTile(e, o.dir, Math.min(FOG_RADIUS, e.length));
     const dir = compass((t1 % g.size) - (t0 % g.size), ((t1 / g.size) | 0) - ((t0 / g.size) | 0));
     const far = g.nodes[o.to];
-    const target = far.kind === 'town' ? (known(far.tile) ? w.towns[far.townId].name : 'neznámé město') : 'další křižovatka';
+    const glass = s.items.includes('spyglass');
+    const target = far.kind === 'town' ? (glass || known(far.tile) ? w.towns[far.townId].name : 'neznámé město') : 'další křižovatka';
     const li = document.createElement('li'), b = document.createElement('button');
     b.type = 'button';
     b.setAttribute('aria-pressed', 'false');
@@ -306,6 +307,10 @@ function buildForkOptions() {
     b.append(a, c);
     const hint = roadHint(g, o, FOG_RADIUS);
     if (hint) b.append(mk('span', 'opt-sub', hint));
+    if (glass) { // the whole road, not only what is near
+      const mix = aheadMix(g, e, o.dir, e.length), far3 = mix.map((n, t) => [n, t]).filter((x) => x[0] > 0).sort((p, q) => q[0] - p[0]).slice(0, 3);
+      b.append(mk('span', 'opt-sub', `Dalekohled: ${far3.map(([n, t]) => `${terrainName(t)} ${Math.round((100 * n) / mix.reduce((p, q) => p + q, 0))} %`).join(', ')}`));
+    }
     b.addEventListener('click', () => {
       state.forkSel = i;
       press(ul, i);
@@ -541,7 +546,7 @@ function departRows(s, t) {
 }
 
 function renderTown() {
-  const { g, s } = game, t = s.town, info = townInfo(g, t.node, s.crew), body = $('town-body'), view = state.townView || 'menu';
+  const { g, s } = game, t = s.town, info = townInfo(g, t.node, s.crew, s.items), body = $('town-body'), view = state.townView || 'menu';
   $('town-title').textContent = townName(t.node);
   $('town-meta').textContent = t.depart ? DEPART.meta : info.size.cs;
   const ready = !t.depart || s.crew.length === CREW_SIZE, go = $('town-go');
@@ -896,7 +901,9 @@ function renderCrew() {
   for (const id of items) {
     if (!ITEMS[id]) continue;
     const li = mk('li');
-    li.append(mk('b', '', ITEMS[id].cs), mk('span', '', ' – ' + ITEMS[id].desc));
+    const { days, cs, desc } = ITEMS[id], since = game.s.flags[id]?.s;
+    const left = days && since !== undefined ? ` (zbývá asi ${plural(Math.max(1, Math.ceil(days - (game.s.step - since) / STEPS_PER_DAY)), 'den', 'dny', 'dní')})` : '';
+    li.append(mk('b', '', cs), mk('span', '', ` – ${desc}${left}`));
     ul.append(li);
   }
 }

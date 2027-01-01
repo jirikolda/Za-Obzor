@@ -244,7 +244,7 @@ test('item 13 deck: every event can fire for some crew in some situation', () =>
       for (const [k, [lo, hi]] of Object.entries(w.res || {})) r[k] = Math.min(hi, Math.max(lo, 50));
       const progress = w.progress ? (w.progress[0] + w.progress[1]) / 2 : 0.5;
       // Whatever the event remembers or needs: the item in hand, the flag set long ago, someone injured.
-      const items = w.has ? [w.has] : [], flags = w.flag ? { [w.flag]: { s: 0, w: crew[0].id, w2: crew[1].id } } : {};
+      const items = [].concat(w.has || []), flags = w.flag ? { [w.flag]: { s: 0, w: crew[0].id, w2: crew[1].id } } : {};
       const people = w.hurt ? crew.map((m) => ({ ...m, hurt: 20000 })) : crew;
       if (eligible([e], { step: 9999, biome, progress, res: r, weather, crew: people, items, flags }, {}).length) return false;
     }
