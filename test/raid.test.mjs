@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { generateWorld } from '../js/worldgen.js';
 import { buildGraph } from '../js/roadgraph.js';
 import { newGame, advanceTo, choose, forkOptions, raidDo, replay } from '../js/sim.js';
-import { raidMap, judge, planCells } from '../js/raid.js';
+import { raidMap, raidPieces, judge, planCells } from '../js/raid.js';
 import { LEVELS } from '../js/data/raid-data.js';
 import { serialize, parse } from '../js/state.js';
 
@@ -60,4 +60,14 @@ test('a journey gets at most three raids, waits for each of them and replays exa
     assert.deepEqual(again.res, s.res);
     assert.deepEqual(parse(serialize(s)).state.decisions, s.decisions);
   }
+});
+
+test('a dog is one extra blocker, only for a caravan that has it', () => {
+  const map = raidMap(7, 0), plan = solved(map);
+  const pieces = raidPieces(map, crew, ['dog']);
+  assert.deepEqual(pieces, [...raidPieces(map, crew), 'dog']);
+  // the dog stands in for the second guard
+  const withDog = { w: [...plan.w, [pieces.length - 1, map.solution.g[1], 0]], g: plan.g.slice(0, 1) };
+  assert.equal(planCells(map, crew, withDog), null);
+  assert.equal(judge(1, map, crew, withDog, ['dog']).breaches, 0);
 });

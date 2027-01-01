@@ -80,6 +80,18 @@ art['trail'] = tile(42)
 for i in range(3):
     art[f'tree{i}'] = thing(46 + i)
 
+# The dog is not on the sheet: drawn here, 16 x 16 scaled up three times.
+DOG = [
+    '................', '................', '................', '..........k..k..', '.........kbkkbk.', '.........kbbbbk.',
+    '.kk......kbkbbbk', '.kbk.....kbbbllk', '..kbkkkkkkbbbkk.', '..kbbbbbbbbblk..', '...kbbbbbbblk...', '...kbbbbbbblk...',
+    '...kbblkkkblk...', '...kbk.kk.kbk...', '...kbk....kbk...', '...kkk....kkk...',
+]
+COAT = {'.': (0, 0, 0, 0), 'k': (45, 28, 18, 255), 'b': (168, 112, 62, 255), 'l': (222, 184, 132, 255)}
+assert all(len(r) == 16 for r in DOG) and len(DOG) == 16
+dog = Image.new('RGBA', (16, 16))
+dog.putdata([COAT[c] for row in DOG for c in row])
+art['dog'] = dog.resize((T, T), Image.NEAREST)
+
 # shelf packing into 8 columns of cells
 W, used, where = 8, set(), {}
 for name, img in sorted(art.items(), key=lambda kv: -kv[1].height * kv[1].width):

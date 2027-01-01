@@ -18,6 +18,7 @@ export const PIECES = {
   log: { cs: 'Kláda', len: 3 },
   crate: { cs: 'Bedny', len: 2 },
   barrel: { cs: 'Sud', len: 1 },
+  dog: { cs: 'Pes', len: 1 }, // one extra, only when the caravan carries the dog
 };
 
 // One per raid: how many things make the camp, the pieces handed out and how many bandits come. The generator only keeps
@@ -66,5 +67,6 @@ export const RAID_TEXT = {
     trader: 'usmlouvá poloviční ztrátu',
     healer: 'nikdo nezůstane zraněný',
   },
+  dog: 'hlídá jedno pole navíc',
   timid: 'vydrží jen vedle hradby, skály nebo parťáka (stačí i rohem)',
 };

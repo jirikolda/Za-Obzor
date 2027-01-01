@@ -42,7 +42,7 @@ const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls)
 
 // `root` is the sheet's body. `onConfirm(plan)` settles the raid and returns false if it could not.
 export function createRaidView(root, { onConfirm, onDone, still }) {
-  let key = '', seedInt = 0, map = null, crew = [], pieces = [];
+  let key = '', seedInt = 0, map = null, crew = [], pieces = [], bag = [];
   let walls = new Map(), guards = new Map(), sel = { p: 0 }, vertical = 0, armed = false, played = false, walk = 0, walkers = [], reveal = 0, showing = false, ended = [], result = '', frame = 0, flicker = 0, last = [];
 
   const grid = el('div', 'raid-grid'), tray = el('div', 'raid-tray'), crewRow = el('div', 'raid-tray');
@@ -84,7 +84,9 @@ export function createRaidView(root, { onConfirm, onDone, still }) {
       const notes = [T.perks[m.role], m.traits.includes('timid') ? T.timid : ''].filter(Boolean).join('; ');
       return `${m.name} · ${roleName(m)}${notes ? ': ' + notes : ''}`;
     }
-    const type = pieces[sel.p], left = pieces.filter((t, i) => t === type && !walls.has(i)).length;
+    const type = pieces[sel.p];
+    if (type === 'dog') return `${PIECES.dog.cs}: ${T.dog}`;
+    const left = pieces.filter((t, i) => t === type && !walls.has(i)).length;
     return `${PIECES[type].cs} · zbývá ${left}`;
   }
 
@@ -133,7 +135,7 @@ export function createRaidView(root, { onConfirm, onDone, still }) {
         const type = pieces[on.p], w = walls.get(on.p);
         label = PIECES[type].cs;
         b.classList.add('built');
-        layers.push(type === 'barrel' ? ['barrel'] : [`${type}_${w.v ? 'v' : 'h'}`, pieceCells(type, w.c, w.v).indexOf(i)]);
+        layers.push(PIECES[type].len === 1 ? [type] : [`${type}_${w.v ? 'v' : 'h'}`, pieceCells(type, w.c, w.v).indexOf(i)]);
       }
       if (on && on.m !== undefined) {
         const m = crew.find((x) => x.id === on.m);
@@ -163,7 +165,7 @@ export function createRaidView(root, { onConfirm, onDone, still }) {
       const all = pieces.map((t, i) => [t, i]).filter(([t]) => t === type);
       if (!all.length) continue;
       const left = all.filter(([, i]) => !walls.has(i));
-      const b = choice(type === 'barrel' ? 'barrel' : `${type}_${vertical ? 'v' : 'h'}`, `${PIECES[type].cs}, zbývá ${left.length}`,
+      const b = choice(PIECES[type].len === 1 ? type : `${type}_${vertical ? 'v' : 'h'}`, `${PIECES[type].cs}, zbývá ${left.length}`,
         sel.m === undefined && pieces[sel.p] === type && left.length > 0,
         () => { if (left.length) { sel = { p: left[0][1] }; disarm(); draw(); say(describe()); } });
       b.append(el('b', '', String(left.length)));
@@ -186,7 +188,7 @@ export function createRaidView(root, { onConfirm, onDone, still }) {
 
   function confirm() {
     if (played) return;
-    const out = judge(seedInt, map, crew, plan());
+    const out = judge(seedInt, map, crew, plan(), bag);
     if (!out) return;
     if (!armed) { armed = true; go.classList.add('armed'); return say(T.sure); }
     const names = new Map(crew.map((m) => [m.id, m.name]));
@@ -278,7 +280,8 @@ export function createRaidView(root, { onConfirm, onDone, still }) {
     seedInt = g.seedInt;
     map = raidMap(seedInt, s.raid.n, s.raid.since);
     crew = structuredClone(s.crew);
-    pieces = raidPieces(map, crew);
+    bag = s.items.slice();
+    pieces = raidPieces(map, crew, bag);
     if (fresh !== key) { key = fresh; clear(); vertical = 0; }
     else { // someone posted may have left or been hurt since
       const here = new Set(fit(crew).map((m) => m.id));

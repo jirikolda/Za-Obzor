@@ -254,7 +254,7 @@ function maybeRaid(g, s, k) {
 export function raidDo(g, s, plan) {
   if (!s.raid) return null;
   const n = structuredClone(s);
-  const out = judge(g.seedInt, raidMap(g.seedInt, n.raid.n, n.raid.since), n.crew, plan);
+  const out = judge(g.seedInt, raidMap(g.seedInt, n.raid.n, n.raid.since), n.crew, plan, n.items);
   if (!out) return null;
   log(n, n.step, 'raidr', n.raid.n, { c: out.breaches });
   affect(n, out.effect, { who: out.who, who2: -1 }, n.step);

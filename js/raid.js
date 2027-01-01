@@ -101,9 +101,10 @@ const has = (crew, role) => fit(crew).some((m) => m.role === role);
 
 // What this crew brings to the map.
 // Each guard the crew cannot field is made up for with a barrel, so the camp can always be held.
-export const raidPieces = (map, crew) => {
+// A dog travelling along is one blocker on top. It goes last, so that the indices of the other pieces never move.
+export const raidPieces = (map, crew, items = []) => {
   const missing = Math.max(0, RAID.GUARDS - fit(crew).length);
-  return [...map.pieces, ...Array(missing + (has(crew, 'wright') ? 1 : 0)).fill('barrel')];
+  return [...map.pieces, ...Array(missing + (has(crew, 'wright') ? 1 : 0)).fill('barrel'), ...(items.includes('dog') ? ['dog'] : [])];
 };
 
 // The stored solution played with this crew: the drawn pieces, and a guard (or a stand-in barrel) on each guard spot.
@@ -137,8 +138,8 @@ const near = (cell) => {
 };
 
 // The cells the plan occupies, or null if the plan is not allowed.
-export function planCells(map, crew, plan) {
-  const pieces = raidPieces(map, crew), here = fit(crew), taken = new Set(), used = new Set(), posted = new Set();
+export function planCells(map, crew, plan, items = []) {
+  const pieces = raidPieces(map, crew, items), here = fit(crew), taken = new Set(), used = new Set(), posted = new Set();
   if (!plan || !Array.isArray(plan.w) || !Array.isArray(plan.g) || plan.g.length > RAID.GUARDS) return null;
   for (const [p, cell, v] of plan.w) {
     if (!pieces[p] || used.has(p)) return null;
@@ -177,8 +178,8 @@ function walk(map, blocked, from) {
 }
 
 // Plays the night out. Null if the plan is not allowed. `effect` is an event effect with `who` bound to `who`.
-export function judge(seedInt, map, crew, plan) {
-  const blocked = planCells(map, crew, plan);
+export function judge(seedInt, map, crew, plan, items = []) {
+  const blocked = planCells(map, crew, plan, items);
   if (!blocked) return null;
   const walls = new Set(blocked);
   plan.g.forEach(([, c]) => walls.delete(c));
