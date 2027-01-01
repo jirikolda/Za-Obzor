@@ -432,6 +432,8 @@ body.visiting #visit-btn { display: none; }
 .camp-older ul { margin: 0; padding-left: 20px; display: grid; gap: 6px; font-size: 21px; line-height: 1.15; }
 @media (max-height: 460px) and (orientation: landscape) { .sheet .camp-scene { height: 230px; } }
 
+.opt-glass { width: 20px; height: 20px; vertical-align: text-bottom; image-rendering: pixelated; }
+
 /* Night raid (raidview.js). */
 .sheet#raidboard { top: 0; max-height: none; border-top: 0; }
 #raidboard .sheet-head { justify-content: center; }

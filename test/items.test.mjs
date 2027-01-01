@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { generateWorld } from '../js/worldgen.js';
 import { buildGraph } from '../js/roadgraph.js';
-import { newGame, advanceTo } from '../js/sim.js';
+import { newGame, advanceTo, choose, forkOptions, townLeave } from '../js/sim.js';
 import { dailyRates } from '../js/supplies.js';
 import { ITEMS } from '../js/data/items-data.js';
 import { ITEM_EPILOGUE } from '../js/data/ending-data.js';
@@ -36,4 +36,17 @@ test('things change what the caravan uses up', () => {
   assert.ok(dailyRates(crew, 5, {}, ['waterskin']).drink < dailyRates(crew, 5).drink);
   assert.ok(dailyRates(crew, 7, {}, ['rod']).forage > dailyRates(crew, 7).forage);
   assert.ok(dailyRates(crew, 3, {}, ['musician']).eat > dailyRates(crew, 3).eat);
+});
+
+test('the spyglass lifts the fog from towns at the end of a fork, and says which', () => {
+  let s = newGame(g, 0);
+  s.items = ['spyglass'];
+  for (let t = 1; t < 6000 && !s.wait?.glass; t++) {
+    s = advanceTo(g, s, t);
+    if (s.town) s = townLeave(g, s) || s;
+    if (s.wait && !s.wait.glass) s = choose(g, s, forkOptions(g, s)[0].edge, forkOptions(g, s)[0].dir);
+  }
+  assert.ok(s.wait?.glass?.length);
+  for (const id of s.wait.glass) assert.ok(s.heard.includes(g.nodes[id].tile));
+  assert.deepEqual(parse(serialize(s)).state.wait, s.wait);
 });

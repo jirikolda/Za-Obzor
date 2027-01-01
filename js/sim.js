@@ -15,6 +15,7 @@ import { supplyStep } from './supplies.js';
 import { applyTown, crewPlan } from './town.js';
 import { TOWN } from './data/town-data.js';
 import { landStep } from './land.js';
+import { seenFrom } from './fog.js';
 import { RAID } from './data/raid-data.js';
 import { ITEMS, BOON } from './data/items-data.js';
 import { raidAt, raidMap, judge } from './raid.js';
@@ -137,13 +138,25 @@ function enterNode(g, s, nodeId, came, k) {
   departNode(g, s, nodeId, back, k);
 }
 
+// With a spyglass, the towns at the far end of the roads from a fork come out of the fog. `wait.glass` names those
+// that only the glass shows, so the crossroads can say so.
+function spy(g, s, opts) {
+  if (!s.items.includes('spyglass')) return;
+  for (const o of opts) {
+    const far = g.nodes[o.to];
+    if (far.kind !== 'town' || o.to === s.dest || s.heard.includes(far.tile) || seenFrom(s.trail, far.tile, g.size)) continue;
+    s.heard.push(far.tile);
+    (s.wait.glass || (s.wait.glass = [])).push(o.to);
+  }
+}
+
 // Leaves a node: straight on if there is one road, else wait at the fork (never straight back unless it is a dead end).
 function departNode(g, s, nodeId, back, k) {
   const node = g.nodes[nodeId];
   let opts = node.out.filter((o) => !same(o, back));
   if (!opts.length) { opts = node.out.slice(); if (back) log(s, k, 'turn', nodeId); }
   if (opts.length === 1) startLeg(s, opts[0]);
-  else if (opts.length > 1) { s.wait = { node: nodeId, since: k, back }; log(s, k, 'fork', nodeId, { o: opts.length }); }
+  else if (opts.length > 1) { s.wait = { node: nodeId, since: k, back }; spy(g, s, opts); log(s, k, 'fork', nodeId, { o: opts.length }); }
   else s.wait = null; // isolated node: nowhere to go
 }
 

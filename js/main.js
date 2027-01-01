@@ -294,8 +294,7 @@ function buildForkOptions() {
     const t0 = legTile(e, o.dir, 0), t1 = legTile(e, o.dir, Math.min(FOG_RADIUS, e.length));
     const dir = compass((t1 % g.size) - (t0 % g.size), ((t1 / g.size) | 0) - ((t0 / g.size) | 0));
     const far = g.nodes[o.to];
-    const glass = s.items.includes('spyglass');
-    const target = far.kind === 'town' ? (glass || known(far.tile) ? w.towns[far.townId].name : 'neznámé město') : 'další křižovatka';
+    const target = far.kind === 'town' ? (known(far.tile) ? w.towns[far.townId].name : 'neznámé město') : 'další křižovatka';
     const li = document.createElement('li'), b = document.createElement('button');
     b.type = 'button';
     b.setAttribute('aria-pressed', 'false');
@@ -304,13 +303,16 @@ function buildForkOptions() {
     a.textContent = `${i + 1}. ${cap(dir)} · ${km(o.length)}`;
     c.className = 'opt-sub';
     c.textContent = `${terrainOf(g, o)} · ${target}`;
+    if (s.wait.glass?.includes(o.to)) { // seen only through the spyglass
+      const glass = document.createElement('img');
+      glass.src = 'icons/ui/spyglass.png';
+      glass.alt = glass.title = 'viděno dalekohledem';
+      glass.className = 'opt-glass';
+      c.append(' ', glass);
+    }
     b.append(a, c);
     const hint = roadHint(g, o, FOG_RADIUS);
     if (hint) b.append(mk('span', 'opt-sub', hint));
-    if (glass) { // the whole road, not only what is near
-      const mix = aheadMix(g, e, o.dir, e.length), far3 = mix.map((n, t) => [n, t]).filter((x) => x[0] > 0).sort((p, q) => q[0] - p[0]).slice(0, 3);
-      b.append(mk('span', 'opt-sub', `Dalekohled: ${far3.map(([n, t]) => `${terrainName(t)} ${Math.round((100 * n) / mix.reduce((p, q) => p + q, 0))} %`).join(', ')}`));
-    }
     b.addEventListener('click', () => {
       state.forkSel = i;
       press(ul, i);

@@ -13,6 +13,12 @@ function disc(r) {
   return discCache.get(r);
 }
 
+// Whether walking `trail` has already shown `tile` (the same disc the bitmap uses).
+export function seenFrom(trail, tile, size, r = FOG_RADIUS) {
+  const x = tile % size, y = (tile / size) | 0;
+  return trail.some((t) => { const dx = x - (t % size), dy = y - ((t / size) | 0); return dx * dx + dy * dy <= r * r + r * 0.5; });
+}
+
 export function makeFog(size) {
   return { size, bits: new Uint8Array(size * size), upto: 0, count: 0 };
 }
