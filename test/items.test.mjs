@@ -34,6 +34,8 @@ test('a companion leaves after their days, with a journal line, and the save sti
 test('things change what the caravan uses up', () => {
   const crew = newGame(g, 0).crew;
   assert.ok(dailyRates(crew, 5, {}, ['waterskin']).drink < dailyRates(crew, 5).drink);
+  for (const biome of [8, 9]) for (const k of ['eat', 'drink']) assert.ok(dailyRates(crew, biome, {}, ['snowshoes'])[k] < dailyRates(crew, biome)[k]);
+  assert.equal(dailyRates(crew, 3, {}, ['snowshoes']).eat, dailyRates(crew, 3).eat);
   assert.ok(dailyRates(crew, 7, {}, ['rod']).forage > dailyRates(crew, 7).forage);
   assert.ok(dailyRates(crew, 3, {}, ['musician']).eat > dailyRates(crew, 3).eat);
 });

@@ -11,8 +11,8 @@ export const ROAD_HINTS = {
     5: 'Poušť: velká žízeň a skoro žádná voda.',
     6: 'Kopce: pomaleji a vůz trpí.',
     7: 'Bažina: pomalu, vůz trpí, vody je dost.',
-    8: 'Hory: velmi pomalu, vůz se rychle ničí.',
-    9: 'Sníh: nejpomalejší cesta, jídla je málo.',
+    8: 'Hory: velmi pomalu, vůz trpí, velký hlad.',
+    9: 'Sníh: nejpomalejší cesta a velký hlad.',
   },
   MIN_TILES: 2, // a land must cover at least this many of the visible tiles to be mentioned
 };

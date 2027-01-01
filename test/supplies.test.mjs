@@ -5,7 +5,7 @@ import { buildGraph } from '../js/roadgraph.js';
 import { newGame, advanceTo, choose, forkOptions, roll } from '../js/sim.js';
 import { generateCrew } from '../js/crew.js';
 import { dailyRates, pace, supplyStep, resDelta } from '../js/supplies.js';
-import { SUPPLY, FORAGE_FOOD, WATER_FIND, THIRST, WEAR, WEATHER_SUPPLY, SUPPLY_NOTE } from '../js/data/supplies-data.js';
+import { SUPPLY, FORAGE_FOOD, WATER_FIND, THIRST, HUNGER, WEAR, WEATHER_SUPPLY, SUPPLY_NOTE } from '../js/data/supplies-data.js';
 import { WEATHER } from '../js/data/weather-data.js';
 
 const SEED = 'long-road';
@@ -16,7 +16,7 @@ const [PLAINS, DESERT, FORD, MARSH, MOUNTAIN] = [3, 5, 1, 7, 8];
 const withSkill = (k, v) => crew.map((m) => ({ ...m, skills: { ...m.skills, [k]: v } }));
 
 test('data: every biome and weather has numbers, notes exist for what the sim can log', () => {
-  for (const t of [FORAGE_FOOD, WATER_FIND, THIRST, WEAR]) { assert.equal(t.length, 10); assert.ok(t.every((x) => Number.isFinite(x) && x >= 0)); }
+  for (const t of [FORAGE_FOOD, WATER_FIND, THIRST, HUNGER, WEAR]) { assert.equal(t.length, 10); assert.ok(t.every((x) => Number.isFinite(x) && x >= 0)); }
   for (const id of Object.keys(WEATHER)) assert.ok(id in WEATHER_SUPPLY, `${id} has a supply entry`);
   for (const id of Object.keys(WEATHER_SUPPLY)) assert.ok(WEATHER[id], `supply entry for unknown weather ${id}`);
   for (const k of ['food', 'water', 'cart', 'morale']) assert.ok(SUPPLY_NOTE.low[k], `low note for ${k}`);

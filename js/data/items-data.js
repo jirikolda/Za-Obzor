@@ -8,8 +8,8 @@ export const ITEMS = {
   key:    { cs: 'Starý klíč', desc: 'Někde k němu patří zámek.' },
   dog:    { cs: 'Toulavý pes', desc: 'Jde s vámi a hlídá.' },
   furs:      { cs: 'Kožešiny', desc: 'Zima, mráz a vánice berou méně nálady.' },
-  snowshoes: { cs: 'Sněžnice', desc: 'Po sněhu se jde rychleji.' },
-  waterskin: { cs: 'Vak na vodu', desc: 'V poušti ubývá méně vody.' },
+  snowshoes: { cs: 'Sněžnice', desc: 'Po sněhu se jde rychleji, v horách a na sněhu ubývá méně jídla i vody.' },
+  waterskin: { cs: 'Vak na vodu', desc: 'V poušti ubývá mnohem méně vody.' },
   rod:       { cs: 'Udice', desc: 'U vody přibývá jídlo.' },
   wheel:     { cs: 'Náhradní kolo', desc: 'Jednou zachrání rozpadající se vůz.' },
   spyglass:  { cs: 'Dalekohled', desc: 'Na křižovatce ukáže, co čeká na cestách.' },
@@ -32,7 +32,8 @@ export const BOON = {
   FURS: 0.5,                 // share of the mood lost to snow, blizzard and frost that remains
   SNOWSHOES: 1.6,            // pace on snow
   GUIDE: 1.4,                // pace in mountains and on snow
-  WATERSKIN: 0.75,           // drinking in the desert
+  SNOWSHOES_SUPPLY: 0.65,    // eating and drinking in mountains and on snow
+  WATERSKIN: 0.6,            // drinking in the desert
   ROD_FOOD: 1.5,             // food per day at fords, beaches and marshes
   WHEEL_AT: 25, WHEEL: 45,   // cart condition that calls for the spare wheel, and what it mends
   FLUTE: 3, MUSICIAN: 4,     // morale per day (flute only while standing), up to MOOD_CAP

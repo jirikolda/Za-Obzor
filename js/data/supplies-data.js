@@ -31,7 +31,8 @@ export const SUPPLY = {
 // Per biome id (index = biome).
 export const FORAGE_FOOD = [0, 0.4, 1, 1.6, 2, 0.2, 1, 1, 0.5, 0.1]; // food found per day by a crew with nav 3
 export const WATER_FIND  = [0, 30, 0.5, 2, 3.5, 0, 2.5, 12, 4, 6];                // water found per day (fords and marsh are generous)
-export const THIRST      = [1, 1, 1, 1, 1, 1.8, 1, 1, 1, 0.9];             // multiplier on drinking
+export const THIRST      = [1, 1, 1, 1, 1, 3, 1, 1, 1.6, 1.4];             // multiplier on drinking (waterskin eases the desert)
+export const HUNGER      = [1, 1, 1, 1, 1, 1, 1, 1, 1.8, 1.8];             // multiplier on eating (snowshoes ease mountains and snow)
 export const WEAR        = [0, 2, 0.6, 1, 1.4, 1.9, 2.4, 2.6, 3.5, 3]; // cart condition lost per day
 
 // Per weather id (js/data/weather-data.js). All fields optional; thirst multiplies, the others add per day.
