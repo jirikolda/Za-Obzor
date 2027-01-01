@@ -68,7 +68,7 @@ export function sceneLabel(spec, weatherName, townName) {
 const fill = (tpl, o) => tpl.replace(/\{(\w+)\}/g, (_, k) => o[k]);
 
 // An event is about the crew when it needs a trait, skill or pair; everything else comes from the land (biome, weather, road).
-export const eventIcon = (ev) => (ev.when && (ev.when.trait || ev.when.skill || ev.when.pair) ? 'crew' : 'biome');
+export const eventIcon = (ev) => (ev.story || ev.when && (ev.when.trait || ev.when.skill || ev.when.pair) ? 'crew' : 'biome');
 
 // A line's effect on the stores, ready to show, in the usual order: [{ text: '− jídlo', up: false }].
 export const fxParts = (fx = {}) => RES_KEYS.filter((k) => fx[k]).map((k) => ({ text: `${fx[k] > 0 ? '+' : '−'} ${SUPPLY_LABEL[k].toLowerCase()}`, up: fx[k] > 0 }));

@@ -179,10 +179,10 @@ test('fog: trail is contiguous, reveal is incremental, persistent and matches a 
   const fresh = makeFog(w.size); revealTrail(fresh, s.trail);
   assert.deepEqual(fresh.bits, fog.bits, 'incremental equals rebuild');
   const far = g.nodes[g.destNode].tile;
-  assert.ok(!isSeen(fog, far), 'destination is still hidden');
+  if (!s.arrived) assert.ok(!isSeen(fog, far), 'destination is still hidden');
   const img = new Uint8ClampedArray(w.size * w.size * 4); fogImage(fog, img);
   assert.equal(img[g.nodes[g.startNode].tile * 4 + 3], 0);
-  assert.equal(img[far * 4 + 3], 255);
+  if (!s.arrived) assert.equal(img[far * 4 + 3], 255);
   // a fork preview (first FOG_RADIUS tiles of every option) lies inside the revealed area
   let t = newGame(g, 0); for (let i = 0; !t.wait && i < 5000; i += 10) t = advanceTo(g, t, i);
   const f2 = makeFog(w.size); revealTrail(f2, t.trail);

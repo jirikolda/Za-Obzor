@@ -105,6 +105,7 @@ export function eligible(deck, ctx, evs) {
   const out = [];
   for (const ev of deck) {
     const w = ev.when || {}, used = evs[ev.id];
+    if (ev.story) continue; // told in order by love.js, never drawn
     if (ev.once && used && used[1] > 0) continue;
     if (ev.cooldown && used && ctx.step - used[0] < ev.cooldown * (ctx.cooldownScale ?? 1)) continue;
     if (w.biome && !w.biome.includes(ctx.biome)) continue;

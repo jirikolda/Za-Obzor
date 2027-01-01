@@ -1,6 +1,7 @@
 // Endings (item 19). Pure: no DOM, no clock, no random. Everything is read from the finished game state.
 
 import { active, roleName } from './crew.js';
+import { lovers, couple } from './love.js';
 import { STEPS_PER_DAY } from './state.js';
 import { ITEMS } from './data/items-data.js';
 import { TITLES, ENDING_TEXT, ITEM_EPILOGUE, FLAG_EPILOGUE, HEIR_TEXT, HEIR_COIN, CHRON_TEXT } from './data/ending-data.js';
@@ -39,6 +40,19 @@ function tallyOf(s) {
   return Object.fromEntries(Object.entries(out).filter(([, v]) => v > 0)); // nothing happened: no row
 }
 
+// How the romance turned out, or null if there was none worth telling.
+function loveLine(s) {
+  const pair = lovers(s);
+  if (!pair) return null;
+  const [a, b] = pair.map((id) => s.crew.find((m) => m.id === id));
+  if (!a || !b) return null;
+  const left = [a, b].filter((m) => m.gone !== undefined).length;
+  let key;
+  if (couple(s)) key = left === 2 ? 'loveBothLeft' : left === 1 ? 'loveApart' : 'loveTogether';
+  else if (!left && s.flags['love-no']) key = 'loveFriends';
+  return key ? fill(ENDING_TEXT[key], { a: a.name, b: b.name }) : null;
+}
+
 // { id, title, day, from, to, here: [names], party: [{ role, g }], missing: [names], items: [ids], lines: [text], stats } chron: [text] } or null before arrival.
 export function endingOf(s, townName) {
   if (!s.arrived) return null;
@@ -47,6 +61,8 @@ export function endingOf(s, townName) {
   const day = arrivalDay(s), from = townName(s.start), to = townName(s.dest), items = s.items.filter((i) => ITEMS[i]);
   const lines = [t.text, fill(ENDING_TEXT.here, { names: here.join(', ') })];
   if (missing.length) lines.push(fill(ENDING_TEXT.missing, { names: missing.join(', ') }));
+  const love = loveLine(s);
+  if (love) lines.push(love);
   for (const i of items) if (ITEM_EPILOGUE[i]) lines.push(ITEM_EPILOGUE[i]);
   if (!items.length) lines.push(ENDING_TEXT.empty);
   for (const [f, text] of Object.entries(FLAG_EPILOGUE)) if (s.flags[f]) lines.push(text);

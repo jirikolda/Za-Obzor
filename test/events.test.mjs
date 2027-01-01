@@ -237,6 +237,7 @@ test('item 13 deck: every event can fire for some crew in some situation', () =>
   const crews = Array.from({ length: 30 }, (_, i) => generateCrew(`seed-${i}`));
   const res = { food: 50, water: 50, morale: 50, cart: 50, coin: 80 };
   const never = EVENTS.filter((e) => {
+    if (e.story) return false; // told by love.js, see love.test.mjs
     const w = e.when || {};
     const biomes = w.biome || [3], weathers = w.weather || [null];
     for (const crew of crews) for (const biome of biomes) for (const weather of weathers) {

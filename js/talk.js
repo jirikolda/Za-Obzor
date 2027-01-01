@@ -3,6 +3,7 @@
 
 import { hash2, hashString } from './rng.js';
 import { active } from './crew.js';
+import { partnerOf, lovers } from './love.js';
 import { TALK_GAP_HOURS, ROLE_STORIES, ROLE_CHAPTERS, TRAIT_STORIES, OPINIONS, WEATHER_TALK, BIOME_TALK, TIME_TALK, ROLE_TALK, CHAT } from './data/talk-data.js';
 
 export const TALK_GAP_MS = TALK_GAP_HOURS * 3600 * 1000;
@@ -53,6 +54,8 @@ function remark(s, m, ctx, turn) {
   add('low', m.morale < 35);
   add('high', m.morale >= 80);
   add('near', ctx.progress > 0.85);
+  add('love', partnerOf(s, m.id));
+  add('turnedDown', s.flags['love-no'] && !s.flags['love-end'] && lovers(s)?.[0] === m.id);
   const around = [WEATHER_TALK[ctx.weather], BIOME_TALK[ctx.biome], TIME_TALK[ctx.phase], ROLE_TALK[m.role], CHAT].flatMap((l) => l || []);
   const fresh = (list) => list.map((x) => voiced(x, m.g)).filter((x) => !(ctx.said && ctx.said.has(x)));
   // Every third remark is a worry or a joy, if there is one, so they never drown out everything else.

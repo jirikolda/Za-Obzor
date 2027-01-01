@@ -19,6 +19,7 @@ import { seenFrom } from './fog.js';
 import { RAID } from './data/raid-data.js';
 import { ITEMS, BOON } from './data/items-data.js';
 import { raidAt, raidMap, judge } from './raid.js';
+import { loveDue } from './love.js';
 
 export const TUNING = {
   STEP_MS: 10 * 60 * 1000,        // one step = 10 real minutes
@@ -43,7 +44,7 @@ export const TUNING = {
 export const roll = (seedInt, step, salt = 0) => hash2(step, salt, seedInt);
 
 // Salts for event rolls; fork rolls use node ids (and node ids + 100000), so these never collide.
-const SALT = { chance: 200001, pick: 200002, bind: 200003, voice: 200004, choice: 200005, town: 200006, bye: 200007 };
+const SALT = { chance: 200001, pick: 200002, bind: 200003, voice: 200004, choice: 200005, town: 200006, bye: 200007, love: 200008, lovePick: 200009 };
 
 // The event deck in play. Tests may put their own on the road graph as `g.deck`.
 export const deckOf = (g) => g.deck || EVENTS;
@@ -249,11 +250,25 @@ function maybeEvent(g, s, k) {
   const ctx = { step: k, biome: g.biome[tile], progress: progress(g, s), res: s.res, weather: weatherAt(g.seedInt, k, g.biome[tile]).id, crew: s.crew, items: s.items, flags: s.flags, choiceWeight: TUNING.CHOICE_WEIGHT, localWeight: TUNING.LOCAL_WEIGHT, cooldownScale: TUNING.COOLDOWN_SCALE };
   const d = drawEvent(deck, ctx, s.evs, roll(g.seedInt, k, SALT.pick), roll(g.seedInt, k, SALT.bind));
   if (!d) return;
-  const ev = findEvent(deck, d.id), used = s.evs[d.id];
-  s.evs[d.id] = [k, (used ? used[1] : 0) + 1];
-  const rec = log(s, k, 'ev', d.id, { w: d.who, w2: d.who2 });
-  if (ev.choices && ev.choices.length) s.event = { id: d.id, since: k, w: d.who, w2: d.who2 };
+  startEvent(s, findEvent(deck, d.id), d, k);
+}
+
+// The event happens to the people in `d`: applied at once, or it halts the caravan until someone chooses.
+function startEvent(s, ev, d, k) {
+  const used = s.evs[ev.id];
+  s.evs[ev.id] = [k, (used ? used[1] : 0) + 1];
+  const rec = log(s, k, 'ev', ev.id, { w: d.who, w2: d.who2 });
+  if (ev.choices && ev.choices.length) s.event = { id: ev.id, since: k, w: d.who, w2: d.who2 };
   else affect(s, ev.effect, { who: d.who, who2: d.who2 }, k, rec);
+}
+
+// The next beat of the romance (love.js), if one is due. It takes the slot of an ordinary event.
+function maybeLove(g, s, k) {
+  const d = loveDue(s, progress(g, s), roll(g.seedInt, 0, SALT.love), roll(g.seedInt, k, SALT.lovePick));
+  const ev = d && findEvent(deckOf(g), d.id); // a test deck may not have the story
+  if (!ev) return false;
+  startEvent(s, ev, d, k);
+  return true;
 }
 
 function resolveEvent(g, s, ev, i, k, by, speaker) {
@@ -339,7 +354,7 @@ function stepOnce(g, s) {
     }
   }
   if (!s.event && !s.raid && s.pos.k === 'edge') maybeRaid(g, s, k);
-  if (!s.event && !s.raid && s.pos.k === 'edge' && k % TUNING.EVENT_EVERY === TUNING.EVENT_OFFSET) maybeEvent(g, s, k);
+  if (!s.event && !s.raid && s.pos.k === 'edge' && k % TUNING.EVENT_EVERY === TUNING.EVENT_OFFSET && !maybeLove(g, s, k)) maybeEvent(g, s, k);
   if (s.pos.k === 'edge' && !s.event && !s.raid) {
     const e = g.edges[s.pos.edge];
     const tile = legTile(e, s.pos.dir, s.pos.t);

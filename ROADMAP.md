@@ -16,6 +16,8 @@ Slow web caravan game, mostly phones, about 4 short visits a day. A caravan cros
 
 - Night raids happen only in forest and take over the screen until played out (`js/raid.js` rules, `js/raidview.js` screen, `js/data/raid-data.js` maps and text): at most 3 a journey, at night once progress passes `RAID.AT`. A 7x7 puzzle: logs, crates, barrels and up to 2 guards ring the camp; nothing is built on the outer ring. A caravan with the dog gets it as one extra 1-cell blocker. Maps are generated with no piece to spare (`raidMap`). Tests that play journeys set `g.raids = false`.
 
+- Romance (`js/love.js`, `js/data/events-love.js`): one man-woman pair with relationship 2, at most once a journey, beats in order from `s.flags` (`love-*`), events marked `story` are never drawn at random. One player choice before the confession, a quarrel, partner may follow one who leaves; ending and campfire lines.
+
 - Code map: `main.js` UI and screens, `mapview.js` map camera, drawing and input, `sim.js` simulation, `state.js`/`pack.js` save.
 
 ## Design rules
