@@ -3,7 +3,7 @@
 import { generateCrew } from './crew.js';
 import { pack, unpack } from './pack.js';
 
-export const SAVE_VERSION = 15;
+export const SAVE_VERSION = 16;
 export const WORLD_VERSION = 2; // bump when worldgen output changes, and keep generateWorld able to build the older ones
 export const STEPS_PER_DAY = 144; // one step is 10 minutes
 export const SAVE_KEY = 'dlouha-cesta.save';
@@ -82,6 +82,8 @@ export const MIGRATIONS = {
   13: (r) => ({ ...r, v: 14, talk: { at: r.talk?.at || 0, n: {} } }),
   // 14 -> 15: night raids. Those the journey is already past are skipped by the sim.
   14: (r) => ({ ...r, v: 15, raid: null, raids: 0, raidEnd: 0 }),
+  // 15 -> 16: journal records note what they did to the stores (`fx`). Older records stay without it.
+  15: (r) => ({ ...r, v: 16 }),
 };
 
 const isNum = (x) => typeof x === 'number' && Number.isFinite(x);

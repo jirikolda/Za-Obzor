@@ -3,12 +3,12 @@
 import { ITEMS } from './data/items-data.js';
 import { STEPS_PER_DAY } from './state.js';
 import { legTile } from './roadgraph.js';
-import { findEvent, describeEvent, describeOutcome } from './events.js';
+import { findEvent, describeEvent, describeOutcome, RES_KEYS } from './events.js';
 import { townInfo } from './town.js';
 import { active } from './crew.js';
 import { MILESTONE_BY_ID } from './land.js';
 import { deckOf, shownEvent, weatherNow } from './sim.js';
-import { SUPPLY_NOTE } from './data/supplies-data.js';
+import { SUPPLY_LABEL, SUPPLY_NOTE } from './data/supplies-data.js';
 import { BIOME_LABEL } from './worldgen.js';
 import { RAID_TEXT } from './data/raid-data.js';
 import { VISIT, PHASES, VISIT_TEXT, TACT_TEXT, LINE_TEXT, KIND, ICON_OF } from './data/visit-data.js';
@@ -70,10 +70,13 @@ const fill = (tpl, o) => tpl.replace(/\{(\w+)\}/g, (_, k) => o[k]);
 // An event is about the crew when it needs a trait, skill or pair; everything else comes from the land (biome, weather, road).
 export const eventIcon = (ev) => (ev.when && (ev.when.trait || ev.when.skill || ev.when.pair) ? 'crew' : 'biome');
 
+// A line's effect on the stores, ready to show, in the usual order: [{ text: 'jídlo −5', up: false }].
+export const fxParts = (fx = {}) => RES_KEYS.filter((k) => fx[k]).map((k) => ({ text: `${SUPPLY_LABEL[k].toLowerCase()} ${fx[k] > 0 ? '+' : '−'}${Math.abs(fx[k])}`, up: fx[k] > 0 }));
+
 // One record (journal entry or road decision) as { s, day, kind, text } or null when there is nothing to say.
 function lineOf(rec, ctx) {
   const { g, s, townName } = ctx;
-  const mk = (kind, text, icon = ICON_OF[kind]) => (text ? { s: rec.s, day: dayAt(rec.s), kind, icon, text } : null);
+  const mk = (kind, text, icon = ICON_OF[kind]) => (text ? { s: rec.s, day: dayAt(rec.s), kind, icon, text, ...(rec.fx ? { fx: rec.fx } : {}) } : null);
   switch (rec.t) {
     case 'ev': {
       if (s.event && s.event.id === rec.n && s.event.since === rec.s) return null; // still pending: the decision card shows it

@@ -17,7 +17,7 @@ import { resDelta } from './supplies.js';
 import { makeFog, revealTrail, revealHeard, revealDest, isSeen, FOG_RADIUS } from './fog.js';
 import { townInfo, canTown, candidate, tradeGain, rumourText, compassIndex } from './town.js';
 import { TOWN, ITEM, ACTIONS, TOWN_TEXT, DEPART } from './data/town-data.js';
-import { dayAt, sceneSpec, sceneCaption, sceneLabel, journalLines, digest, byDay, shouldOpen } from './visit.js';
+import { dayAt, sceneSpec, sceneCaption, sceneLabel, journalLines, digest, byDay, shouldOpen, fxParts } from './visit.js';
 import { endingOf, heirOptions } from './ending.js';
 import { addTrophy, loadShelf, journeyKey, loadAwards, addAwards } from './legacy.js';
 import { ENDING_TEXT, STAT_LABELS, TITLES } from './data/ending-data.js';
@@ -1025,7 +1025,21 @@ function lineIcon(l) {
   el.width = el.height = 20;
   return el;
 }
-const lineItem = (l) => { const li = mk('li'); li.style.setProperty('--k', KIND[l.kind].color); li.append(lineIcon(l), mk('span', '', l.text)); return li; };
+// The small "jídlo −5  nálada +3" row under a line, or nothing when the stores did not move.
+function lineFx(l) {
+  const parts = fxParts(l.fx);
+  if (!parts.length) return '';
+  const row = mk('span', 'vfx');
+  row.append(...parts.map((p) => mk('span', p.up ? 'up' : 'down', p.text)));
+  return row;
+}
+const lineItem = (l) => {
+  const li = mk('li'), body = mk('span', '', l.text);
+  li.style.setProperty('--k', KIND[l.kind].color);
+  body.append(lineFx(l));
+  li.append(lineIcon(l), body);
+  return li;
+};
 
 const storyLines = () => storyOf(game.s.seed, townName(game.s.start), townName(game.s.dest));
 
@@ -1066,7 +1080,7 @@ function renderVisit() {
     const lead = mk('li', 'lead');
     const tag = mk('span', 'vtag');
     tag.append(lineIcon(d.lead), VISIT_TEXT.surprise);
-    lead.append(tag, d.lead.text);
+    lead.append(tag, d.lead.text, lineFx(d.lead));
     ul.append(lead);
     for (const l of d.rest) ul.append(lineItem(l));
     if (d.more) ul.append(mk('li', 'vmore', `+${d.more} ${VISIT_TEXT.moreLines}`));

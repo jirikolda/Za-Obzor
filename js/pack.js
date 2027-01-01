@@ -17,7 +17,7 @@ export function unpackTrail(text) {
 }
 
 // The fields a journal record carries besides { s, t, n }, per type, in packed order.
-const EXTRA = { ev: ['w', 'w2', 'open'], evr: ['c', 'by', 'w', 'w2'], fork: ['o'], tgo: ['by'], tact: ['a', 'by', 'i'], raidr: ['c'] };
+const EXTRA = { ev: ['w', 'w2', 'open', 'fx'], evr: ['c', 'by', 'w', 'w2', 'fx'], fork: ['o'], tgo: ['by'], tact: ['a', 'by', 'i', 'fx'], raidr: ['c', 'fx'], bye: ['c', 'fx'], used: ['fx'], mark: ['fx'] };
 
 // Missing trailing values are dropped; a missing one in the middle would come back as absent (JSON writes null).
 const trim = (row) => { while (row.length && row[row.length - 1] === undefined) row.pop(); return row; };

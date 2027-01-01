@@ -11,10 +11,10 @@ import { EVENTS } from './data/events.js';
 import { VISIT } from './data/visit-data.js';
 import { MOMENTS } from './data/moments-data.js';
 import { weatherAt } from './weather.js';
-import { supplyStep } from './supplies.js';
+import { supplyStep, resDelta } from './supplies.js';
 import { applyTown, crewPlan } from './town.js';
 import { TOWN } from './data/town-data.js';
-import { landStep } from './land.js';
+import { landStep, MILESTONE_BY_ID } from './land.js';
 import { seenFrom } from './fog.js';
 import { RAID } from './data/raid-data.js';
 import { ITEMS, BOON } from './data/items-data.js';
@@ -63,6 +63,15 @@ function log(s, k, t, n, extra) {
   s.journal.push({ s: k, t, n, ...extra });
   if (CHRON_TYPES.includes(t)) s.chron.push([k, t, n]);
   if (s.journal.length > TUNING.JOURNAL_MAX) s.journal.splice(0, s.journal.length - TUNING.JOURNAL_MAX);
+  return s.journal[s.journal.length - 1];
+}
+
+// Runs `change` and notes on the journal record what it really did to the stores (`fx`, whole units, after clamping).
+function noteFx(s, rec, change) {
+  const before = { ...s.res }, out = change();
+  const fx = resDelta(before, s.res);
+  if (Object.keys(fx).length) rec.fx = fx;
+  return out;
 }
 
 // `heir` (ending.js `heirOptions`) is the one thing brought from the last journey; it is stored so replays agree.
@@ -190,7 +199,12 @@ function crewTown(g, s, k) {
   if (s.town.depart) fillCrew(s);
   const { who, plan } = crewPlan(s.crew, roll(g.seedInt, s.town.since, SALT.town));
   const node = s.town.node;
-  for (const act of plan) if (applyTown(g, s, act).ok) log(s, k, 'tact', node, actRec(act, 'c'));
+  for (const act of plan) {
+    const before = { ...s.res };
+    if (!applyTown(g, s, act).ok) continue;
+    const fx = resDelta(before, s.res);
+    log(s, k, 'tact', node, { ...actRec(act, 'c'), ...(Object.keys(fx).length ? { fx } : {}) });
+  }
   s.decisions.push({ s: k, tw: node, a: 'crew', by: 'c', w: who });
   leaveTown(g, s, k, 'c');
 }
@@ -213,8 +227,8 @@ export function crewPick(g, s) {
 }
 
 // An event's effect, with what it did to people written into the journal.
-function affect(s, eff, bind, k) {
-  for (const [t, id] of applyEffect(s, eff, bind)) log(s, k, t, id);
+function affect(s, eff, bind, k, rec) {
+  for (const [t, id] of noteFx(s, rec, () => applyEffect(s, eff, bind))) log(s, k, t, id);
 }
 
 // ---- Events: drawn on a slot step while moving; one with choices halts the caravan until someone chooses ----
@@ -228,15 +242,15 @@ function maybeEvent(g, s, k) {
   if (!d) return;
   const ev = findEvent(deck, d.id), used = s.evs[d.id];
   s.evs[d.id] = [k, (used ? used[1] : 0) + 1];
-  log(s, k, 'ev', d.id, { w: d.who, w2: d.who2 });
+  const rec = log(s, k, 'ev', d.id, { w: d.who, w2: d.who2 });
   if (ev.choices && ev.choices.length) s.event = { id: d.id, since: k, w: d.who, w2: d.who2 };
-  else affect(s, ev.effect, { who: d.who, who2: d.who2 }, k);
+  else affect(s, ev.effect, { who: d.who, who2: d.who2 }, k, rec);
 }
 
 function resolveEvent(g, s, ev, i, k, by, speaker) {
   const b = s.event;
-  log(s, k, 'evr', ev.id, { c: i, by, w: b.w, w2: b.w2 });
-  affect(s, ev.choices[i].effect, { who: b.w, who2: b.w2 }, k);
+  const rec = log(s, k, 'evr', ev.id, { c: i, by, w: b.w, w2: b.w2 });
+  affect(s, ev.choices[i].effect, { who: b.w, who2: b.w2 }, k, rec);
   s.decisions.push(by === 'c' ? { s: k, ev: ev.id, i, by, w: speaker } : { s: k, ev: ev.id, i, by });
   s.event = null;
 }
@@ -271,8 +285,8 @@ export function raidDo(g, s, plan) {
   const n = structuredClone(s);
   const out = judge(g.seedInt, raidMap(g.seedInt, n.raid.n, n.raid.since), n.crew, plan, n.items);
   if (!out) return null;
-  log(n, n.step, 'raidr', n.raid.n, { c: out.breaches });
-  affect(n, out.effect, { who: out.who, who2: -1 }, n.step);
+  const rec = log(n, n.step, 'raidr', n.raid.n, { c: out.breaches });
+  affect(n, out.effect, { who: out.who, who2: -1 }, n.step, rec);
   n.decisions.push({ s: n.step, raid: n.raid.n, w: structuredClone(plan.w), g: structuredClone(plan.g), by: 'p' });
   n.raidEnd = n.step;
   n.raid = null;
@@ -284,8 +298,8 @@ export function raidDo(g, s, plan) {
 function farewell(g, s, id, k) {
   const bye = ITEMS[id].bye, paid = !bye.chance || roll(g.seedInt, k, SALT.bye) < bye.chance;
   s.items = s.items.filter((x) => x !== id);
-  if (paid && bye.res) applyEffect(s, { res: bye.res }, { who: -1, who2: -1 });
-  log(s, k, 'bye', id, bye.chance && paid ? { c: 1 } : undefined);
+  const rec = log(s, k, 'bye', id, bye.chance && paid ? { c: 1 } : undefined);
+  if (paid && bye.res) noteFx(s, rec, () => applyEffect(s, { res: bye.res }, { who: -1, who2: -1 }));
 }
 
 function stepItems(g, s, k) {
@@ -328,14 +342,17 @@ function stepOnce(g, s) {
     if (s.items.includes('wheel') && s.res.cart < BOON.WHEEL_AT) {
       s.items = s.items.filter((x) => x !== 'wheel');
       s.res.cart += BOON.WHEEL;
-      log(s, k, 'used', 'wheel');
+      log(s, k, 'used', 'wheel', { fx: { cart: BOON.WHEEL } });
     }
     if (s.dry) for (const i of ['food', 'water']) if (s.res[i] <= 0) s.dry[i]++;
     const before = progress(g, s);
     s.pos.t += TUNING.BASE_SPEED * TUNING.BIOME_SPEED[g.biome[tile]] * cart * wx.speed * sup.speed * itemPace(s.items, g.biome[tile]);
     if (s.pos.t >= e.length) enterNode(g, s, s.pos.dir === 1 ? e.b : e.a, { edge: s.pos.edge, dir: s.pos.dir }, k);
     else mark(s, legTile(e, s.pos.dir, s.pos.t));
-    for (const id of landStep(s, g.biome[tile], before, progress(g, s))) log(s, k, 'mark', id);
+    for (const id of landStep(s, g.biome[tile], before, progress(g, s))) {
+      const mood = MILESTONE_BY_ID.get(id).morale;
+      log(s, k, 'mark', id, mood ? { fx: { morale: mood } } : undefined);
+    }
   }
   s.step = k + 1;
 }
@@ -355,7 +372,8 @@ export function townDo(g, s, act) {
   if (!s.town) return null;
   const n = structuredClone(s);
   if (!applyTown(g, n, act).ok) return null;
-  if (act.a !== 'pick') log(n, n.step, 'tact', n.town.node, actRec(act, 'p'));
+  const fx = resDelta(s.res, n.res);
+  if (act.a !== 'pick') log(n, n.step, 'tact', n.town.node, { ...actRec(act, 'p'), ...(Object.keys(fx).length ? { fx } : {}) });
   n.decisions.push({ s: n.step, tw: n.town.node, ...actRec(act, 'p') });
   return n;
 }

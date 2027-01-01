@@ -148,7 +148,7 @@ test('an event with choices halts the caravan; the player can choose; effects ap
   assert.equal(n.res.food, res - 10);
   assert.equal(n.event, null);
   assert.deepEqual(n.decisions.at(-1), { s: s.step, ev: 't', i: 0, by: 'p' });
-  assert.deepEqual(n.journal.at(-1), { s: s.step, t: 'evr', n: 't', c: 0, by: 'p', w: -1, w2: -1 });
+  assert.deepEqual(n.journal.at(-1), { s: s.step, t: 'evr', n: 't', c: 0, by: 'p', w: -1, w2: -1, fx: { food: -10 } });
   assert.equal(chooseEvent(g, n, 0), null, 'nothing left to choose');
   assert.equal(s.event.id, 't', 'input untouched');
   assert.notDeepEqual(advanceTo(g, n, n.step + 50).pos, n.pos, 'and the road goes on');
