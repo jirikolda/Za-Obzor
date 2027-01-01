@@ -2,10 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { generateWorld } from '../js/worldgen.js';
 import { buildGraph } from '../js/roadgraph.js';
-import { newGame, advanceTo, choose, forkOptions, townDo, townLeave, replay, roll, TUNING } from '../js/sim.js';
+import { newGame, advanceTo, choose, forkOptions, townDo, townLeave, townExits, replay, roll, TUNING } from '../js/sim.js';
 import { townInfo, canTown, applyTown, crewPlan, makeRumour, rumourText, candidate, tradeGain } from '../js/town.js';
 import { generateCrew, generateRecruit } from '../js/crew.js';
 import { makeFog, revealHeard, isSeen } from '../js/fog.js';
+import { pack, unpack } from '../js/pack.js';
 import { parse, serialize, SAVE_VERSION, MIGRATIONS } from '../js/state.js';
 import { TOWN, SIZES, RUMOURS, TOWN_TEXT, ACTIONS } from '../js/data/town-data.js';
 
@@ -267,4 +268,23 @@ test('rumours: 100+ lines, no duplicates, town and destination lines use only th
   for (const t of RUMOURS.dest) for (const k of ['dest', 'dir', 'km']) assert.ok(t.includes(`{${k}}`), `${k} in "${t}"`);
   for (const t of tales) assert.ok(!/[{}]/.test(t) && t.trim().length > 15, `tale: "${t}"`);
   for (const b of [2, 3, 4, 5, 6, 7, 8, 9]) assert.ok(RUMOURS.tale[b] && RUMOURS.tale[b].length >= 2, `biome ${b} has tales`);
+});
+
+test('leaving a town: the player picks any road out, the way back too, and the pick replays', () => {
+  const g = Object.assign(buildGraph(generateWorld('long-road')), { raids: false });
+  let s = newGame(g, 0, null, false);
+  for (let i = 0; i < 4000 && !(s.town && townExits(g, s).length > 1); i++) {
+    if (s.town) s = townLeave(g, s);
+    else if (s.wait) s = choose(g, s, forkOptions(g, s)[0].edge, forkOptions(g, s)[0].dir);
+    else s = advanceTo(g, s, s.step + 1);
+  }
+  const back = townExits(g, s).find((o) => o.back);
+  assert.ok(back);
+  assert.equal(townLeave(g, s, 9), null);
+  const n = townLeave(g, s, back.i);
+  assert.equal(n.town, null);
+  assert.deepEqual(n.pos, { k: 'edge', edge: back.edge, dir: back.dir, t: 0 });
+  assert.deepEqual(n.decisions.at(-1), { s: s.step, tw: s.town.node, a: 'go', i: back.i, by: 'p' });
+  assert.deepEqual(unpack(pack(n)).decisions, n.decisions);
+  assert.deepEqual(replay(g, n.decisions, n.step + 100).pos, advanceTo(g, n, n.step + 100).pos);
 });

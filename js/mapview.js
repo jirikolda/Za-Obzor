@@ -176,7 +176,7 @@ export function createMapView({ canvas, stage, state, getGame, onTap, onDrag, on
 
     if (G) {
       // Roads out of the crossroads, as far as the caravan can see; the chosen one is gold.
-      if (G.s.wait && G.opts) {
+      if ((G.s.wait || G.s.town) && G.opts) {
         const dd = Math.max(3, Math.ceil(3 * z));
         const px = Math.round((cw / dpr < 600 ? 19 : 17) * dpr);
         ctx.font = `400 ${px}px ${FONT}`;

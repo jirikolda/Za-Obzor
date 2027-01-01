@@ -142,6 +142,7 @@ function enterNode(g, s, nodeId, came, k) {
     const seen = s.towns[nodeId] || (s.towns[nodeId] = { v: 0 });
     seen.v++;
     s.town = { node: nodeId, since: k, back, done: [], rum: null };
+    spy(g, s, townExits(g, s), s.town);
     return;
   }
   departNode(g, s, nodeId, back, k);
@@ -149,13 +150,13 @@ function enterNode(g, s, nodeId, came, k) {
 
 // With a spyglass, the towns at the far end of the roads from a fork come out of the fog. `wait.glass` names those
 // that only the glass shows, so the crossroads can say so.
-function spy(g, s, opts) {
+function spy(g, s, opts, at = s.wait) {
   if (!s.items.includes('spyglass')) return;
   for (const o of opts) {
     const far = g.nodes[o.to];
     if (far.kind !== 'town' || o.to === s.dest || s.heard.includes(far.tile) || seenFrom(s.trail, far.tile, g.size)) continue;
     s.heard.push(far.tile);
-    (s.wait.glass || (s.wait.glass = [])).push(o.to);
+    (at.glass || (at.glass = [])).push(o.to);
   }
 }
 
@@ -181,7 +182,14 @@ export function logMoment(s, pick) {
 // A town action as a compact record for the journal and the decision list (no undefined fields: saves go through JSON).
 const actRec = (act, by) => ({ a: act.a, ...(act.i !== undefined ? { i: act.i } : {}), by });
 
-function leaveTown(g, s, k, by) {
+// Every road out of the town the caravan stands in, the one it came by included (`back`); `i` is what a decision stores.
+export function townExits(g, s) {
+  if (!s.town) return [];
+  return g.nodes[s.town.node].out.map((o, i) => ({ ...o, i, back: !!same(o, s.town.back), length: g.edges[o.edge].length, mix: g.edges[o.edge].mix }));
+}
+
+// With `road` (one of townExits) the caravan takes it; without, it goes on as it would past any node.
+function leaveTown(g, s, k, by, road) {
   const t = s.town;
   s.town = null;
   if (t.depart) { // those left behind are forgotten
@@ -191,7 +199,8 @@ function leaveTown(g, s, k, by) {
     delete s.pool;
   }
   log(s, k, 'tgo', t.node, { by });
-  departNode(g, s, t.node, t.back, k);
+  if (road) startLeg(s, road);
+  else departNode(g, s, t.node, t.back, k);
 }
 
 // The crew's visit: a speaker picks a shopping list from their traits (see town.js), the affordable part is done, the caravan moves on.
@@ -378,12 +387,15 @@ export function townDo(g, s, act) {
   return n;
 }
 
-// The player moves the caravan on from a town. Returns a new state, or null if the caravan is not in a town.
-export function townLeave(g, s) {
+// The player moves the caravan on from a town, by road `i` of townExits if one is given (decisions from before the
+// choice existed have none). Returns a new state, or null if the caravan is not in a town or there is no such road.
+export function townLeave(g, s, i) {
   if (!s.town || (s.town.depart && s.crew.length < CREW_SIZE)) return null;
+  const road = i === undefined ? null : townExits(g, s)[i];
+  if (road === undefined) return null;
   const n = structuredClone(s);
-  n.decisions.push({ s: n.step, tw: n.town.node, a: 'go', by: 'p' });
-  leaveTown(g, n, n.step, 'p');
+  n.decisions.push({ s: n.step, tw: n.town.node, a: 'go', ...(road ? { i } : {}), by: 'p' });
+  leaveTown(g, n, n.step, 'p', road);
   return n;
 }
 
@@ -422,7 +434,7 @@ export function replay(g, decisions, toStep, heir = null, depart = false) {
     s = advanceTo(g, s, d.s);
     let c;
     if (d.raid !== undefined) c = s.raid && s.raid.n === d.raid ? raidDo(g, s, d) : null;
-    else if (d.tw !== undefined) c = s.town && s.town.node === d.tw ? (d.a === 'go' ? townLeave(g, s) : townDo(g, s, { a: d.a, i: d.i })) : null;
+    else if (d.tw !== undefined) c = s.town && s.town.node === d.tw ? (d.a === 'go' ? townLeave(g, s, d.i) : townDo(g, s, { a: d.a, i: d.i })) : null;
     else if (d.ev !== undefined) c = s.event && s.event.id === d.ev ? chooseEvent(g, s, d.i) : null;
     else c = choose(g, s, d.e, d.d);
     if (c) s = c;

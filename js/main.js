@@ -4,7 +4,7 @@ import { generateWorld, BIOME_LABEL, terrainName } from './worldgen.js';
 import { buildMapImage, TILE } from './mapimage.js';
 import { createMapView, LEVELS, DEFAULT_LEVEL, FONT } from './mapview.js';
 import { buildGraph, legTile, aheadMix } from './roadgraph.js';
-import { newGame, tick, choose, chooseEvent, townDo, townLeave, raidDo, deckOf, logMoment, forkOptions, caravanXY, progress, weatherNow, TUNING } from './sim.js';
+import { newGame, tick, choose, chooseEvent, townDo, townLeave, townExits, raidDo, deckOf, logMoment, forkOptions, caravanXY, progress, weatherNow, TUNING } from './sim.js';
 import { findEvent, describeEvent, describeOutcome } from './events.js';
 import { loadState, saveState, BAD_KEY, STEPS_PER_DAY, WORLD_VERSION } from './state.js';
 import { makeCode, readCode, mergeShelf, needsBackup, noteBackup, cleanCode } from './backup.js';
@@ -285,11 +285,21 @@ function terrainOf(g, o) {
 }
 
 function buildForkOptions() {
-  const { g, s } = game, w = state.world;
-  game.opts = forkOptions(g, s);
+  game.opts = forkOptions(game.g, game.s);
   const ul = $('fork-opts');
   ul.textContent = '';
-  game.opts.forEach((o, i) => {
+  ul.append(...roadRows(game.opts, game.s.wait.glass, (i) => {
+    state.forkSel = i;
+    press(ul, i);
+    $('fork-go').disabled = false;
+    invalidate();
+  }));
+}
+
+// One button per road, for a crossroads and for leaving a town.
+function roadRows(opts, glassTo, onPick) {
+  const { g } = game, w = state.world;
+  return opts.map((o, i) => {
     const e = g.edges[o.edge];
     const t0 = legTile(e, o.dir, 0), t1 = legTile(e, o.dir, Math.min(FOG_RADIUS, e.length));
     const dir = compass((t1 % g.size) - (t0 % g.size), ((t1 / g.size) | 0) - ((t0 / g.size) | 0));
@@ -302,8 +312,8 @@ function buildForkOptions() {
     a.className = 'opt-main';
     a.textContent = `${i + 1}. ${cap(dir)} · ${km(o.length)}`;
     c.className = 'opt-sub';
-    c.textContent = `${terrainOf(g, o)} · ${target}`;
-    if (s.wait.glass?.includes(o.to)) { // seen only through the spyglass
+    c.textContent = `${terrainOf(g, o)} · ${target}${o.back ? ` · ${TOWN_TEXT.cameBy}` : ''}`;
+    if (glassTo?.includes(o.to)) { // seen only through the spyglass
       const glass = document.createElement('img');
       glass.src = 'icons/ui/spyglass.png';
       glass.alt = glass.title = 'viděno dalekohledem';
@@ -313,14 +323,9 @@ function buildForkOptions() {
     b.append(a, c);
     const hint = roadHint(g, o, FOG_RADIUS);
     if (hint) b.append(mk('span', 'opt-sub', hint));
-    b.addEventListener('click', () => {
-      state.forkSel = i;
-      press(ul, i);
-      $('fork-go').disabled = false;
-      invalidate();
-    });
+    b.addEventListener('click', () => onPick(i));
     li.append(b);
-    ul.append(li);
+    return li;
   });
 }
 
@@ -552,8 +557,8 @@ function renderTown() {
   $('town-title').textContent = townName(t.node);
   $('town-meta').textContent = t.depart ? DEPART.meta : info.size.cs;
   const ready = !t.depart || s.crew.length === CREW_SIZE, go = $('town-go');
-  go.disabled = !ready;
-  go.textContent = !t.depart ? TOWN_TEXT.leave : ready ? DEPART.go : `${DEPART.more}: ${CREW_SIZE - s.crew.length}`;
+  go.disabled = !ready || (view === 'go' && state.forkSel < 0);
+  go.textContent = view === 'go' ? TOWN_TEXT.take : !t.depart ? TOWN_TEXT.leave : ready ? DEPART.go : `${DEPART.more}: ${CREW_SIZE - s.crew.length}`;
   if (t.depart) { $('town-hint').textContent = DEPART.hint; $('town-hint').hidden = view !== 'menu'; }
   $('town-timer').textContent = townTimerText(t.since);
   body.textContent = '';
@@ -566,10 +571,16 @@ function renderTown() {
   } else {
     const back = mk('div', 'town-back'), bb = mk('button', '', TOWN_TEXT.back);
     bb.type = 'button';
-    bb.addEventListener('click', () => { state.townView = 'menu'; renderTown(); });
-    back.append(mk('strong', '', view === 'crew' ? `${DEPART.crew} ${s.crew.length}/${CREW_SIZE}` : (ACTIONS.find((a) => a.id === view) || { cs: '' }).cs), bb);
+    bb.addEventListener('click', () => { state.townView = 'menu'; dropRoads(); renderTown(); });
+    back.append(mk('strong', '', view === 'crew' ? `${DEPART.crew} ${s.crew.length}/${CREW_SIZE}` : view === 'go' ? TOWN_TEXT.where : (ACTIONS.find((a) => a.id === view) || { cs: '' }).cs), bb);
     body.append(back);
-    if (view === 'crew' && t.depart) { for (const r of pickRows(g, s)) ul.append(r); body.append(ul); }
+    if (view === 'go') {
+      game.opts = townExits(g, s);
+      ul.append(...roadRows(game.opts, t.glass, (i) => { state.forkSel = i; press(ul, i); go.disabled = false; invalidate(); }));
+      press(ul, state.forkSel);
+      body.append(ul);
+    }
+    else if (view === 'crew' && t.depart) { for (const r of pickRows(g, s)) ul.append(r); body.append(ul); }
     else if (view === 'market') { for (const r of marketRows(g, s, info, t)) ul.append(r); body.append(ul); }
     else if (view === 'rest') { for (const r of restRows(g, s, info)) ul.append(r); body.append(ul); }
     else if (view === 'recruit') { if (candidate(g, s, t.node)) body.append(...recruitCard(g, s, info, t)); else { state.townView = 'menu'; renderTown(); return; } }
@@ -583,12 +594,20 @@ function showHint(kind) {
   el.hidden = !text;
 }
 
+// Forgets the roads picked over in a town (a crossroads keeps its own).
+function dropRoads() {
+  if (game.s.wait) return;
+  game.opts = null;
+  state.forkSel = -1;
+  invalidate();
+}
+
 // Builds the screen when the caravan has just stopped; later calls repaint it. The map card gives way to the panel.
 function updateTown() {
   const s = game.s, panel = $('town');
-  if (!s.town) { townKey = ''; state.townView = 'menu'; panel.hidden = true; return; }
+  if (!s.town) { if (townKey) dropRoads(); townKey = ''; state.townView = 'menu'; panel.hidden = true; return; }
   const key = s.town.node + ':' + s.town.since;
-  if (key !== townKey) { townKey = key; state.townView = 'menu'; select(-1); }
+  if (key !== townKey) { townKey = key; state.townView = 'menu'; dropRoads(); select(-1); }
   showHint('town');
   panel.hidden = false;
   renderTown();
@@ -596,7 +615,13 @@ function updateTown() {
 
 $('town-go').addEventListener('click', () => {
   if (!game || !game.s.town) return;
-  const n = townLeave(game.g, game.s);
+  let road;
+  if (townExits(game.g, game.s).length > 1 && !(game.s.town.depart && game.s.crew.length < CREW_SIZE)) { // first ask which way
+    if (state.townView !== 'go') { dropRoads(); state.townView = 'go'; renderTown(); $('town').scrollIntoView({ block: 'start' }); return; }
+    if (state.forkSel < 0) return;
+    road = state.forkSel;
+  }
+  const n = townLeave(game.g, game.s, road);
   if (!n) return;
   if (!game.s.town.depart) markTip(n, 'town');
   game.s = n;
