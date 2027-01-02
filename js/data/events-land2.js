@@ -146,7 +146,7 @@ export const EVENTS_LAND2 = [
   },
   {
     id: 'l2-forest-dark',
-    cs: 'Koruny stromů se tu spojují tak hustě, že i v poledne je šero jako po soumraku. Nikdo nemluví hlasitěji než šeptem a koně nervózně stříhají ušima.',
+    cs: 'Koruny stromů se tu spojují tak hustě, že i v poledne je šero jako po soumraku. Nikdo nemluví hlasitěji než šeptem a osel nervózně stříhá ušima.',
     when: { biome: [4], weather: ['cloud', 'fog', 'rain'] },
     cooldown: 288,
     effect: { res: { morale: -3 } },
@@ -346,7 +346,7 @@ export const EVENTS_LAND2 = [
   },
   {
     id: 'l2-marsh-midges',
-    cs: 'Nad vodou se vznáší mračno komárů, hustých jako kouř. Pronikají do vlasů, do očí, do ústního koutku. Koně běží s prověšenými hlavami a {who} {who|zalezl|zalezla} pod plachtu.',
+    cs: 'Nad vodou se vznáší mračno komárů, hustých jako kouř. Pronikají do vlasů, do očí, do ústního koutku. Osel běží s prověšenou hlavou a {who} {who|zalezl|zalezla} pod plachtu.',
     when: { biome: [7], weather: ['clear', 'cloud', 'heat', 'rain'] },
     cooldown: 288,
     choices: [
@@ -544,13 +544,13 @@ export const EVENTS_LAND2 = [
   // ---- Ford ----
   {
     id: 'l2-ford-deep',
-    cs: 'Brod je dnes hlubší, než si pamatují ti, kdo tudy chodili. Voda žene k vozu hnědé vlny a koně se nervózně rozhlížejí. Na protějším břehu stojí osamělá postava a kývá.',
+    cs: 'Brod je dnes hlubší, než si pamatují ti, kdo tudy chodili. Voda žene k vozu hnědé vlny a osel se nervózně rozhlíží. Na protějším břehu stojí osamělá postava a kývá.',
     when: { biome: [1] },
     cooldown: 432,
     choices: [
       {
         cs: 'Přebrodit hned, dokud je světlo',
-        out: 'Voda sahala až do poloviny kol. Vůz se zakymácel, ale koně táhli a vydrželo to.',
+        out: 'Voda sahala až do poloviny kol. Vůz se zakymácel, ale osel táhl a vydrželo to.',
         effect: { res: { cart: -6, morale: 1 } },
         pref: { bold: 3, ambitious: 2, hothead: 2, strong: 1.5, cautious: 0.3 },
       },
@@ -704,20 +704,20 @@ export const EVENTS_LAND2 = [
   },
   {
     id: 'l2-animal-herd',
-    cs: 'Přes cestu se táhne stádo divokých koní. Prach se zvedá k nebi a země duní, dokud poslední hříbě nezmizí za kopcem. Jeden hřebec se postavil u vozu a zadíval se na vaše zapřažené tažné.',
+    cs: 'Přes cestu se táhne stádo divokých oslů. Prach se zvedá k nebi a země duní, dokud poslední oslátko nezmizí za kopcem. Jeden osel se postavil u vozu a zadíval se na vašeho zapřaženého tahouna.',
     when: { biome: [3, 6, 5] },
     weight: 0.8,
     cooldown: 576,
     choices: [
       {
         cs: 'Stát klidně a nechat stádo projít',
-        out: 'Hřebec zafrkal a pomalu odešel. Koně u vozu se ještě dlouho třásli, ale vydrželi.',
+        out: 'Divoký osel zafrkal a pomalu odešel. Váš osel u vozu se ještě dlouho třásl, ale vydržel.',
         effect: { res: { morale: 3 } },
         pref: { calm: 3, cautious: 2, timid: 1.5, plainsborn: 2, quiet: 1.5, hothead: 0.3 },
       },
       {
-        cs: 'Zkusit hřebce přilákat jídlem',
-        out: 'Hřebec si vzal pár dlaní obilí, hrdě se otočil a nechal vás s prázdnou náručí. Ale ten pohled stál za to.',
+        cs: 'Zkusit divokého osla přilákat jídlem',
+        out: 'Divoký osel si vzal pár dlaní obilí, hrdě se otočil a nechal vás s prázdnou náručí. Ale ten pohled stál za to.',
         effect: { res: { food: -5, morale: 4 } },
         pref: { bold: 2.5, curious: 2.5, generous: 2, cheerful: 1.5, thrifty: 0.3 },
       },

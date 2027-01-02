@@ -65,7 +65,7 @@ export const EVENTS_FOLK2 = [
   // ---- Two people, one decision ----
   {
     id: 'f2-pair-lesson',
-    cs: '{who} vysvětluje u vozu, jak se vede spřežení v hustém provozu, a {who2} stojí vedle a pozorně poslouchá. Zbytek posádky se tváří, že nic nevidí.',
+    cs: '{who} vysvětluje u vozu, jak se vede osel v hustém provozu, a {who2} stojí vedle a pozorně poslouchá. Zbytek posádky se tváří, že nic nevidí.',
     when: { pair: { rel: [1, 2] } },
     cooldown: 576,
     choices: [
@@ -273,7 +273,7 @@ export const EVENTS_FOLK2 = [
   },
   {
     id: 'f2-meet-children-run',
-    cs: 'Děti z vesnice běží vedle vozu a křičí, kolik máte koní. Každé tvrdí jiné číslo a všichni se u toho smějí. Před posledním stavením se otočí a mávají.',
+    cs: 'Děti z vesnice běží vedle vozu a křičí, kolik je vašemu oslovi let. Každé tvrdí jiné číslo a všichni se u toho smějí. Před posledním stavením se otočí a mávají.',
     when: { biome: [3, 4, 6] },
     cooldown: 432,
     effect: { res: { morale: 2 } },
@@ -295,7 +295,7 @@ export const EVENTS_FOLK2 = [
   },
   {
     id: 'f2-meet-oncoming-caravan',
-    cs: 'Proti vám jede cizí karavana. Její vozka zvedne bič na pozdrav a obě strany se mijejí v naprostém klidu, jen koně na sebe zafrkají.',
+    cs: 'Proti vám jede cizí karavana. Její vozka zvedne bič na pozdrav a obě strany se mijejí v naprostém klidu, jen osli na sebe zahýkají.',
     when: { progress: [0.1, 0.9] },
     cooldown: 432,
     effect: { res: { morale: 1 } },
@@ -310,19 +310,19 @@ export const EVENTS_FOLK2 = [
   // ---- Encounters, one decision ----
   {
     id: 'f2-meet-wooden-horse',
-    cs: 'U cesty leží dřevěný koník, kterému chybí ocas. Někdo ho zřejmě ztratil při cestě, ale nikde nikdo není.',
+    cs: 'U cesty leží dřevěný oslík, kterému chybí ocas. Někdo ho zřejmě ztratil při cestě, ale nikde nikdo není.',
     when: { biome: [3, 4, 6] },
     cooldown: 720,
     choices: [
       {
         cs: 'Vzít ho s sebou',
-        out: 'Koník jede na zadním prkně vozu a každému, kdo ho spatří, vykouzlí úsměv. Zabírá trochu místa.',
+        out: 'Oslík jede na zadním prkně vozu a každému, kdo ho spatří, vykouzlí úsměv. Zabírá trochu místa.',
         effect: { res: { cart: -2, morale: 2 } },
         pref: { compassionate: 2.5, cheerful: 2, curious: 1.5, thrifty: 0.5 },
       },
       {
         cs: 'Posadit ho na kámen, aby ho majitel našel',
-        out: 'Koník seděl na kameni a zdálo se, že na někoho čeká. Šlo se dál s lehčím svědomím.',
+        out: 'Oslík seděl na kameni a zdálo se, že na někoho čeká. Šlo se dál s lehčím svědomím.',
         effect: { res: { morale: 1 } },
         pref: { honest: 2.5, calm: 1.5, cautious: 1.5, thrifty: 1.5 },
       },
@@ -571,7 +571,7 @@ export const EVENTS_FOLK2 = [
     choices: [
       {
         cs: 'Pomoci mu vytáhnout vůz',
-        out: 'Tahalo se, tlačilo a nadávalo. Když se vůz vyprostil, farmář vám dal pár mincí a objal koně. Rukavice jste měli zablácené až po lokty.',
+        out: 'Tahalo se, tlačilo a nadávalo. Když se vůz vyprostil, farmář vám dal pár mincí a objal osla. Rukavice jste měli zablácené až po lokty.',
         effect: { res: { coin: 5, food: -3, morale: 2 } },
         pref: { strong: 3, hardworking: 2.5, generous: 2, compassionate: 2, lazy: 0.3 },
       },
@@ -690,7 +690,7 @@ export const EVENTS_FOLK2 = [
     choices: [
       {
         cs: 'Zaplatit pět mincí a přeplout',
-        out: 'Vůz se kolébal na prkenné lodi a koně se tvářili statečně. Převozník vás na druhém břehu pozdravil jako staré známé.',
+        out: 'Vůz se kolébal na prkenné lodi a osel se tvářil statečně. Převozník vás na druhém břehu pozdravil jako staré známé.',
         effect: { res: { coin: -5, morale: 1 } },
         pref: { bold: 2, curious: 2, lazy: 2, cheerful: 1.5, thrifty: 0.4, timid: 0.3 },
       },
@@ -741,20 +741,20 @@ export const EVENTS_FOLK2 = [
   },
   {
     id: 'f2-meet-horse-trader',
-    cs: 'Koňský handlíř vede za sebou unaveného valacha s hlubokým pohledem. Tvrdí, že je to nejtišší kůň široko daleko a že ho prodá za patnáct mincí.',
+    cs: 'Oslí handlíř vede za sebou unaveného osla s hlubokým pohledem. Tvrdí, že je to nejtišší osel široko daleko a že ho prodá za patnáct mincí.',
     when: { biome: [3, 6], res: { coin: [20, 100000] } },
     weight: 0.7,
     cooldown: 720,
     choices: [
       {
-        cs: 'Koupit koně za 15 mincí',
-        out: 'Valach je opravdu klidný a zapřáhnout ho nebyl problém. Vůz táhne lépe a míň drnčí.',
+        cs: 'Koupit osla za 15 mincí',
+        out: 'Osel je opravdu klidný a zapřáhnout ho nebyl problém. Vůz táhne lépe a míň drnčí.',
         effect: { res: { coin: -15, cart: 6, morale: 2 } },
         pref: { generous: 1.5, plainsborn: 2, bold: 1.5, handy: 1.5, thrifty: 0.3, distrustful: 0.4 },
       },
       {
-        cs: 'Odmítnout, vlastní koně stačí',
-        out: 'Handlíř pokrčil rameny a odešel, valach za ním šel jako stín.',
+        cs: 'Odmítnout, vlastní osel stačí',
+        out: 'Handlíř pokrčil rameny a odešel, osel za ním šel jako stín.',
         pref: { thrifty: 3, distrustful: 2.5, cautious: 2, stubborn: 1.5 },
       },
     ],

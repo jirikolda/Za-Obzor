@@ -22,7 +22,7 @@ export const EVENTS_ITEMS = [
   find('spyglass', 'V opuštěné strážní věži leží mosazný dalekohled.', { biome: [6, 8] }, [
     take('spyglass', 'Vzít dalekohled', 'Skla jsou čistá a je vidět daleko.', null, YES), pass('Nesahat na cizí', 'Věž si svůj poklad nechala.', { superstitious: 3, honest: 2 })]),
   find('flute', 'Na pařezu u cesty někdo zapomněl dřevěnou flétnu.', { biome: [3, 4] }, [
-    take('flute', 'Vzít flétnu', '{who} vyloudil první tón. Koně to přežili.', null, { cheerful: 3, curious: 2 }), pass('Nechat ležet', 'Flétna počká na jiného.', { quiet: 2, superstitious: 2 })]),
+    take('flute', 'Vzít flétnu', '{who} vyloudil první tón. Osel to přežil.', null, { cheerful: 3, curious: 2 }), pass('Nechat ležet', 'Flétna počká na jiného.', { quiet: 2, superstitious: 2 })]),
   find('map', 'Poutník za misku polévky nabízí útržek staré mapy s křížkem.', {}, [
     take('map', 'Dát polévku', 'Křížek na mapě neslibuje nic menšího než poklad.', { food: -6 }, YES), pass('Nevěřit křížkům', 'Poutník složil mapu zpátky.', NO)]),
   find('writ', 'Kupcova zlomená náprava potřebuje pomoc. Slibuje za ni doporučující list.', {}, [

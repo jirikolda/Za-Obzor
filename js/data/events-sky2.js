@@ -5,7 +5,7 @@ export const EVENTS_SKY2 = [
   // ---- Weather ----
   {
     id: 's2-rain-puddles',
-    cs: 'Po dešti stojí na cestě louže jako rozbitá zrcadla. Tažní koně do nich našlapují s nelibostí a vozka se jim s úsměvem vyhýbá.',
+    cs: 'Po dešti stojí na cestě louže jako rozbitá zrcadla. Tažný osel do nich našlapuje s nelibostí a vozka se mu s úsměvem vyhýbá.',
     when: { weather: ['rain'], biome: [3, 4] },
     cooldown: 288,
     effect: { res: { morale: 1 } },
@@ -72,7 +72,7 @@ export const EVENTS_SKY2 = [
   },
   {
     id: 's2-storm-horses',
-    cs: 'Hrom udeřil tak blízko, že se tažní koně vzepjali a vůz se rozjel stranou. Vozka je zvládl udržet, ale v zadním kole zapraskalo a všem se rozklepala kolena.',
+    cs: 'Hrom udeřil tak blízko, že se tažný osel vzepjal a vůz se rozjel stranou. Vozka ho zvládl udržet, ale v zadním kole zapraskalo a všem se rozklepala kolena.',
     when: { weather: ['storm'] },
     cooldown: 288,
     effect: { res: { cart: -5, morale: -3 } },

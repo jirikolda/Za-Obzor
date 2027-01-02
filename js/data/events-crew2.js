@@ -120,7 +120,7 @@ export const EVENTS_CREW2 = [
   },
   {
     id: 'c2-clumsy-wheel',
-    cs: '{who} {who|zakopl|zakopla} o oj a {who|svalil|svalila} se na bok vozu. Vůz se zakymácel, koně zafrkali a nic se naštěstí nestalo. Skoro nic.',
+    cs: '{who} {who|zakopl|zakopla} o oj a {who|svalil|svalila} se na bok vozu. Vůz se zakymácel, osel zafrkal a nic se naštěstí nestalo. Skoro nic.',
     when: { trait: 'clumsy' },
     cooldown: 432,
     effect: { res: { cart: -3 }, crew: { all: { morale: 2 }, who: { morale: -2 } } },
@@ -343,7 +343,7 @@ export const EVENTS_CREW2 = [
   },
   {
     id: 'c2-cheerful-horses',
-    cs: '{who} {who|pojmenoval|pojmenovala} oba tažné koně a vymýšlí o nich celé příběhy. Vozka se do toho zapojil s úplně vážnou tváří a večer se u ohně rozhodovalo, který z nich je větší hrdina.',
+    cs: '{who} {who|pojmenoval|pojmenovala} tažného osla a vymýšlí o něm celé příběhy. Vozka se do toho zapojil s úplně vážnou tváří a večer se u ohně rozhodovalo, jak velký je to hrdina.',
     when: { trait: 'cheerful' },
     cooldown: 576,
     effect: { res: { morale: 2 }, crew: { all: { morale: 2 } } },

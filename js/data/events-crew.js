@@ -435,7 +435,7 @@ export const EVENTS_CREW = [
   },
   {
     id: 'pair-rivalry',
-    cs: '{who} a {who2} soutěží o všechno: kdo rychleji naloží, kdo dřív nakrmí koně, kdo bude mít ráno prázdnější misku. Zpočátku to bylo k smíchu. Dnes už to nikoho nebaví.',
+    cs: '{who} a {who2} soutěží o všechno: kdo rychleji naloží, kdo dřív nakrmí osla, kdo bude mít ráno prázdnější misku. Zpočátku to bylo k smíchu. Dnes už to nikoho nebaví.',
     when: { pair: { rel: [-2, -1] } },
     cooldown: 576,
     choices: [
@@ -635,13 +635,13 @@ export const EVENTS_CREW = [
   },
   {
     id: 'late-last-stretch',
-    cs: 'Cíl už není vzdálená představa, ale něco, co se dá spočítat na prstech. Kůň to cítí a zrychluje. {who} {who|se usmál|se usmála} poprvé po dlouhé době.',
+    cs: 'Cíl už není vzdálená představa, ale něco, co se dá spočítat na prstech. Osel to cítí a zrychluje. {who} {who|se usmál|se usmála} poprvé po dlouhé době.',
     when: { progress: [0.8, 1] },
     once: true,
     choices: [
       {
         cs: 'Přidat do kroku',
-        out: 'Vůz hrčel, koně frkali a večer byli všichni unavení, ale ve vzduchu bylo něco nového.',
+        out: 'Vůz hrčel, osel frkal a večer byli všichni unavení, ale ve vzduchu bylo něco nového.',
         effect: { res: { cart: -6, morale: 3 } },
         pref: { ambitious: 3, bold: 2, homesick: 2.5, hothead: 1.5, cautious: 0.4 },
       },

@@ -1,5 +1,5 @@
 // Night raid minigame data. No logic here, see js/raid.js (it also makes the maps). Czech text; names appear only in the nominative.
-// Terrain letters: . grass · T tree · ^ rock · ~ stream · F H S C the camp (fire, horses, supplies, tent).
+// Terrain letters: . grass · T tree · ^ rock · ~ stream · F H S C the camp (fire, donkey, supplies, tent).
 
 export const RAID = {
   SIZE: 7,
@@ -58,7 +58,7 @@ export const RAID_TEXT = {
   lineStart: 'Karavanu v noci napadli bandité!',
   lineHeld: 'Obrana vydržela a bandité odtáhli s prázdnou.',
   lineBroke: 'Bandité pronikli do tábora a odnesli část zásob.',
-  cell: { grass: 'tráva', T: 'les', '^': 'skála', '~': 'potok', F: 'oheň', H: 'koně', S: 'zásoby', C: 'stan', bandit: 'bandita', guard: 'hlídka' },
+  cell: { grass: 'tráva', T: 'les', '^': 'skála', '~': 'potok', F: 'oheň', H: 'osel', S: 'zásoby', C: 'stan', bandit: 'bandita', guard: 'hlídka' },
   perks: {
     guard: 'na stráži jednoho banditu chytí',
     cook: 'na stráži zdrží jednoho banditu',

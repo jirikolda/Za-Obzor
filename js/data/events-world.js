@@ -6,7 +6,7 @@ export const EVENTS_WORLD = [
   // ---- Plains ----
   {
     id: 'plains-wind-grass',
-    cs: 'Vítr se prohání trávou ve dlouhých vlnách, až to vypadá, že se pláň hýbe. Tažní koně jdou lehčeji a vozka si začal broukat.',
+    cs: 'Vítr se prohání trávou ve dlouhých vlnách, až to vypadá, že se pláň hýbe. Tažný osel jde lehčeji a vozka si začal broukat.',
     when: { biome: [3] },
     cooldown: 288,
     effect: { res: { morale: 1 } },
@@ -492,7 +492,7 @@ export const EVENTS_WORLD = [
   },
   {
     id: 'mountain-thin-air',
-    cs: 'Vzduch je tu tenký a chladný. Vůz se zdá těžší, než byl ráno, a tažní koně zastavují častěji. Když se někdo rozesměje, rozkašle se.',
+    cs: 'Vzduch je tu tenký a chladný. Vůz se zdá těžší, než byl ráno, a tažný osel zastavuje častěji. Když se někdo rozesměje, rozkašle se.',
     when: { biome: [8], progress: [0.2, 1] },
     cooldown: 432,
     effect: { res: { morale: -3, cart: -2 } },
@@ -682,7 +682,7 @@ export const EVENTS_WORLD = [
   },
   {
     id: 'storm-lightning',
-    cs: 'Blesk udeřil do osamělého stromu sotva sto kroků od cesty. Tažní koně se vzpínají a {who} křičí, ať se všichni schovají pod vůz.',
+    cs: 'Blesk udeřil do osamělého stromu sotva sto kroků od cesty. Tažný osel se vzpíná a {who} křičí, ať se všichni schovají pod vůz.',
     when: { weather: ['storm'] },
     cooldown: 288,
     choices: [
@@ -693,7 +693,7 @@ export const EVENTS_WORLD = [
         pref: { cautious: 3, timid: 3, calm: 1.5, lazy: 1.5, bold: 0.4 },
       },
       {
-        cs: 'Pohnat koně a jet dál',
+        cs: 'Pohnat osla a jet dál',
         out: 'Bouře nad vámi zuřila. Nikdo se nedíval nahoru. Vůz vyjel, ale v blátě se zlomila hrazda.',
         effect: { res: { cart: -8, morale: -6 } },
         pref: { bold: 3, hothead: 2.5, ambitious: 2, stubborn: 1.5, cautious: 0.2 },
@@ -721,7 +721,7 @@ export const EVENTS_WORLD = [
   },
   {
     id: 'fog-lost-trail',
-    cs: 'Mlha se zavřela tak, že kůň před vozem je jen obrys. Cesta je kdesi pod koly, ale nikdo si nedovolí říct, kde.',
+    cs: 'Mlha se zavřela tak, že osel před vozem je jen obrys. Cesta je kdesi pod koly, ale nikdo si nedovolí říct, kde.',
     when: { weather: ['fog'], biome: [3, 4, 6, 7] },
     cooldown: 288,
     choices: [
@@ -748,7 +748,7 @@ export const EVENTS_WORLD = [
   },
   {
     id: 'heat-slow',
-    cs: 'Vzduch se chvěje žárem. Voda v měších je teplá jako polévka a tažní koně pomalu zvedají hlavy. {who} {who|upozornil|upozornila}, že takhle dlouho nevydrží.',
+    cs: 'Vzduch se chvěje žárem. Voda v měších je teplá jako polévka a tažný osel pomalu zvedá hlavu. {who} {who|upozornil|upozornila}, že takhle dlouho nevydrží.',
     when: { weather: ['heat'] },
     cooldown: 288,
     choices: [
@@ -795,7 +795,7 @@ export const EVENTS_WORLD = [
   },
   {
     id: 'blizzard-lee',
-    cs: 'Vánice zatahala za plachtu a sníh šlehá z boku. Nevidíte na délku koňského těla. {who} {who|navrhl|navrhla} zahrabat se do závěje.',
+    cs: 'Vánice zatahala za plachtu a sníh šlehá z boku. Nevidíte na délku oslího těla. {who} {who|navrhl|navrhla} zahrabat se do závěje.',
     when: { weather: ['blizzard'] },
     cooldown: 288,
     choices: [
@@ -815,7 +815,7 @@ export const EVENTS_WORLD = [
   },
   {
     id: 'frost-wheels',
-    cs: 'Ráno ztuhla kola. Led ovinul ráfky jako sklo a vůz se nechce pohnout. Dech se sráží do páry a kůň frká.',
+    cs: 'Ráno ztuhla kola. Led ovinul ráfky jako sklo a vůz se nechce pohnout. Dech se sráží do páry a osel frká.',
     when: { weather: ['frost'] },
     cooldown: 288,
     choices: [

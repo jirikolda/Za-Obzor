@@ -8,7 +8,7 @@ export const WEATHER = {
   clear:     { cs: 'Jasno',          icon: 'sun',    speed: 1,    mood: 1,    tint: null,                       note: 'Dobrý den na cestu.' },
   cloud:     { cs: 'Zataženo',       icon: 'cloud',  speed: 1,    mood: 0,    tint: 'rgba(40, 50, 70, 0.18)',   note: 'Šedé, ale klidné.' },
   rain:      { cs: 'Déšť',           icon: 'rain',   speed: 0.85, mood: -1,   tint: 'rgba(30, 50, 100, 0.26)',  note: 'Cesta je rozbahněná.' },
-  storm:     { cs: 'Bouřka',         icon: 'storm',  speed: 0.5,  mood: -3,   tint: 'rgba(12, 16, 48, 0.42)',   note: 'Koně se plaší.' },
+  storm:     { cs: 'Bouřka',         icon: 'storm',  speed: 0.5,  mood: -3,   tint: 'rgba(12, 16, 48, 0.42)',   note: 'Osel se plaší.' },
   fog:       { cs: 'Mlha',           icon: 'fog',    speed: 0.8,  mood: -1,   tint: 'rgba(220, 226, 236, 0.30)', note: 'Na krok není vidět.' },
   wind:      { cs: 'Vítr',           icon: 'wind',   speed: 0.9,  mood: -0.5, tint: null,                       note: 'Plachta se vzpírá.' },
   heat:      { cs: 'Vedro',          icon: 'sun',    speed: 0.85, mood: -1.5, tint: 'rgba(255, 170, 40, 0.16)', note: 'Slunce pálí.' },
