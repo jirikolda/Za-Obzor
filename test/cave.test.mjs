@@ -109,3 +109,19 @@ test('cave: not offered to a crew that cannot spare anyone', () => {
   try { t = advanceTo(g, t, s.step + 200); } finally { CAVE.CHANCE = chance; }
   assert.ok(!t.flags.cavern);
 });
+
+test('cave: at most two a journey, a day apart', () => {
+  const { g, s } = atCave();
+  const chance = CAVE.CHANCE;
+  CAVE.CHANCE = 1;
+  try {
+    let t = s;
+    const found = [s.cave.since];
+    for (let k = s.step + 1; k < 6000 && !t.arrived; k++) {
+      t = advanceTo(g, t, k);
+      if (t.cave && t.cave.since !== found.at(-1)) found.push(t.cave.since);
+    }
+    assert.ok(found.length <= CAVE.MAX);
+    if (found.length > 1) assert.ok(found[1] - found[0] >= CAVE.GAP_STEPS);
+  } finally { CAVE.CHANCE = chance; }
+});

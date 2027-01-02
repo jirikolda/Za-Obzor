@@ -2,7 +2,9 @@
 
 export const CAVE = {
   BIOME: 8,        // mountain
-  CHANCE: 0.1,     // chance that an event slot on a mountain road finds the cave; at most one a journey, about 1 journey in 5 sees it
+  CHANCE: 0.1,     // chance that an event slot on a mountain road finds the cave
+  MAX: 2,          // caves a journey, at most
+  GAP_STEPS: 144,  // at least a day between two
   SIZE: 6,         // the board is SIZE x SIZE
   START: 32,       // bottom row, third column
   PITS: 8,
@@ -21,7 +23,7 @@ export const CAVE_TEXT = {
   explore: 'Prozkoumat jeskyni',
   pass: 'Pokračovat v cestě',
   who: 'Kdo půjde dovnitř?',
-  risk: 'Kdo spadne do propasti, dál s vámi nepojede.',
+  risk: 'Kdo spadne do propasti, nebude schopen pokračovat v cestě.',
   go: 'Vyslat dovnitř',
   back: 'Zpět',
   scoutYes: 'Průzkumník: jednou ověří jedno pole.',
@@ -49,7 +51,7 @@ export const CAVE_TEXT = {
     chest: ['{name} našel truhlu a vynesl ji na světlo.', '{name} našla truhlu a vynesla ji na světlo.'],
     out: ['{name} se vrátil na denní světlo.', '{name} se vrátila na denní světlo.'],
     dark: ['{name} bloudil potmě a cestou ven půlku lupu ztratil.', '{name} bloudila potmě a cestou ven půlku lupu ztratila.'],
-    fall: ['{name} se zřítil do propasti. Přežil, ale zraněný se vrací domů a dál s vámi nepojede.', '{name} se zřítila do propasti. Přežila, ale zraněná se vrací domů a dál s vámi nepojede.'],
+    fall: ['{name} se zřítil do propasti a zranil se tak, že není schopen pokračovat v cestě.', '{name} se zřítila do propasti a zranila se tak, že není schopna pokračovat v cestě.'],
   },
   linePass: 'Jeskyni ve skále jste nechali být.',
   lineSkip: 'Posádka jeskyni ve skále minula a jela dál.',

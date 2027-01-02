@@ -320,15 +320,16 @@ export function raidDo(g, s, plan) {
   return n;
 }
 
-// ---- The mountain cave: rare, at most one a journey. The crew passes it by; once someone is inside, it waits ----
+// ---- The mountain cave: rare, at most CAVE.MAX a journey. The crew passes it by; once someone is inside, it waits ----
 
 function maybeCave(g, s, k) {
-  if (g.caves === false || s.flags.cavern) return false; // tests may switch caves off
+  const seen = s.flags.cavern; // { s: step of the last cave, n: how many so far }
+  if (g.caves === false || (seen && ((seen.n || 1) >= CAVE.MAX || k - seen.s < CAVE.GAP_STEPS))) return false; // tests may switch caves off
   if (g.biome[legTile(g.edges[s.pos.edge], s.pos.dir, s.pos.t)] !== CAVE.BIOME) return false;
   if (active(s.crew).length <= MIN_CREW || !fit(s.crew).length) return false; // a fall costs a member, never below MIN_CREW
   if (roll(g.seedInt, k, SALT.cave) >= CAVE.CHANCE) return false;
   s.cave = { since: k, who: -1, moves: [] };
-  s.flags.cavern = { s: k };
+  s.flags.cavern = { s: k, n: seen ? (seen.n || 1) + 1 : 1 };
   log(s, k, 'cave', 0);
   return true;
 }
