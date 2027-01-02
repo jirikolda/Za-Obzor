@@ -189,13 +189,16 @@ function updateStatus() {
 
 // The supplies row: food, water, mood, cart, coin. Chips are built once; later calls only touch the changed ones.
 const SUPPLY_KEYS = ['food', 'water', 'morale', 'cart', 'coin'];
+const SUPPLY_ICON = { food: 'food', water: 'water', morale: 'mood', cart: 'wagon', coin: 'coin' };
 function updateSupplies() {
   const row = $('res'), r = game.s.res;
   if (!row.children.length) {
     for (const k of SUPPLY_KEYS) {
       const c = document.createElement('span');
       c.dataset.k = k;
-      c.append(`${SUPPLY_LABEL[k]} `, document.createElement('b'));
+      const img = document.createElement('img'); // the picture stands for the name; screen readers get it as alt text
+      Object.assign(img, { src: `icons/ui/${SUPPLY_ICON[k]}.png`, alt: SUPPLY_LABEL[k], title: SUPPLY_LABEL[k], width: 20, height: 20 });
+      c.append(img, document.createElement('b'));
       row.append(c);
     }
   }

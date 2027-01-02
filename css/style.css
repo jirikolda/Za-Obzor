@@ -229,7 +229,8 @@ button:active { transform: translateY(1px); background: var(--line); }
   background: var(--ink); border-bottom: 2px solid var(--line);
 }
 .res[hidden], .res:empty { display: none; }
-.res > * { flex: 1 0 auto; padding: 0 6px; text-align: center; background: var(--panel); border: 2px solid var(--line); }
+.res > * { flex: 1 0 auto; padding: 0 2px; text-align: center; background: var(--panel); border: 2px solid var(--line); }
+.res img { image-rendering: pixelated; vertical-align: -4px; margin-right: 4px; }
 .res b { color: var(--text); font-weight: 400; }
 .res .low b { color: #ff8a5c; }
 .res .out b { color: #ff5c5c; }
