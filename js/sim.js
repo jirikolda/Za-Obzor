@@ -20,6 +20,9 @@ import { RAID } from './data/raid-data.js';
 import { ITEMS, BOON } from './data/items-data.js';
 import { raidAt, raidMap, judge } from './raid.js';
 import { loveDue } from './love.js';
+import { CAVE } from './data/cave-data.js';
+import { caveMap, tryMove, payout } from './cave.js';
+import { active, fit, MIN_CREW } from './crew.js';
 
 export const TUNING = {
   STEP_MS: 10 * 60 * 1000,        // one step = 10 real minutes
@@ -44,7 +47,7 @@ export const TUNING = {
 export const roll = (seedInt, step, salt = 0) => hash2(step, salt, seedInt);
 
 // Salts for event rolls; fork rolls use node ids (and node ids + 100000), so these never collide.
-const SALT = { chance: 200001, pick: 200002, bind: 200003, voice: 200004, choice: 200005, town: 200006, bye: 200007, love: 200008, lovePick: 200009 };
+const SALT = { chance: 200001, pick: 200002, bind: 200003, voice: 200004, choice: 200005, town: 200006, bye: 200007, love: 200008, lovePick: 200009, cave: 200010 };
 
 // The event deck in play. Tests may put their own on the road graph as `g.deck`.
 export const deckOf = (g) => g.deck || EVENTS;
@@ -317,6 +320,57 @@ export function raidDo(g, s, plan) {
   return n;
 }
 
+// ---- The mountain cave: rare, at most one a journey. The crew passes it by; once someone is inside, it waits ----
+
+function maybeCave(g, s, k) {
+  if (g.caves === false || s.flags.cavern) return false; // tests may switch caves off
+  if (g.biome[legTile(g.edges[s.pos.edge], s.pos.dir, s.pos.t)] !== CAVE.BIOME) return false;
+  if (active(s.crew).length <= MIN_CREW || !fit(s.crew).length) return false; // a fall costs a member, never below MIN_CREW
+  if (roll(g.seedInt, k, SALT.cave) >= CAVE.CHANCE) return false;
+  s.cave = { since: k, who: -1, moves: [] };
+  s.flags.cavern = { s: k };
+  log(s, k, 'cave', 0);
+  return true;
+}
+
+function passCave(s, k, by) {
+  s.decisions.push({ s: k, cv: 'pass', by });
+  log(s, k, 'caver', by === 'c' ? 'skip' : 'pass');
+  s.cave = null;
+}
+
+function endCave(s, run) {
+  const who = s.cave.who, win = run.end === 'chest', fall = run.end === 'fall';
+  const rec = log(s, s.step, 'caver', run.end, { w: who, c: payout(run) });
+  const morale = win ? CAVE.MORALE_WIN : fall ? CAVE.MORALE_FALL : 0;
+  affect(s, { res: { coin: payout(run), morale }, ...(fall ? { leave: 'who' } : {}) }, { who, who2: -1 }, s.step, rec);
+  s.cave = null;
+}
+
+// The player at the cave: { a: 'pass' }, { a: 'go', i: memberId }, then the moves of cave.js as { a: 'o'|'s'|'x', i }.
+// Returns a new state, or null if it cannot be done now.
+export function caveDo(g, s, act) {
+  const c = s.cave;
+  if (!c) return null;
+  const n = structuredClone(s);
+  const note = { s: n.step, cv: act.a, ...(act.i !== undefined ? { i: act.i } : {}), by: 'p' };
+  if (c.who < 0) {
+    if (act.a === 'pass') { passCave(n, n.step, 'p'); return n; }
+    if (act.a !== 'go' || !fit(n.crew).some((m) => m.id === act.i)) return null;
+    const has = (role) => active(n.crew).some((m) => m.role === role); // they help whoever goes in
+    n.cave = { ...n.cave, who: act.i, scout: has('scout'), wright: has('wright') };
+    n.decisions.push(note);
+    return n;
+  }
+  const move = act.i !== undefined ? [act.a, act.i] : [act.a];
+  const run = tryMove(caveMap(g.seedInt, c.since), c.moves, c, move);
+  if (!run) return null;
+  n.cave.moves.push(move);
+  n.decisions.push(note);
+  if (run.end) endCave(n, run);
+  return n;
+}
+
 // ---- Companions and things that act by themselves (data/items-data.js) ----
 
 function farewell(g, s, id, k) {
@@ -331,7 +385,7 @@ function stepItems(g, s, k) {
     const days = ITEMS[id]?.days, since = s.flags[id]?.s;
     if (days && since !== undefined && k - since >= days * STEPS_PER_DAY) farewell(g, s, id, k);
   }
-  const standing = s.town || s.wait || s.event || s.raid;
+  const standing = s.town || s.wait || s.event || s.raid || s.cave;
   const lift = (s.items.includes('flute') && standing ? BOON.FLUTE : 0) + (s.items.includes('musician') ? BOON.MUSICIAN : 0);
   if (lift && s.res.morale < BOON.MOOD_CAP) s.res.morale = Math.min(BOON.MOOD_CAP, s.res.morale + lift / STEPS_PER_DAY);
 }
@@ -345,6 +399,7 @@ function stepOnce(g, s) {
   for (const m of s.crew) if (m.hurt && k >= m.hurt) { delete m.hurt; log(s, k, 'well', m.id); }
   if (s.town && k - s.town.since >= TUNING.TOWN_DELAY_STEPS) crewTown(g, s, k);
   if (s.wait && k - s.wait.since >= TUNING.CREW_DELAY_STEPS) applyChoice(g, s, crewPick(g, s), k, 'c');
+  if (s.cave && s.cave.who < 0 && k - s.cave.since >= TUNING.CREW_DELAY_STEPS) passCave(s, k, 'c');
   if (s.event) {
     const ev = findEvent(deckOf(g), s.event.id);
     if (!ev || !ev.choices || !ev.choices.length) s.event = null; // the deck changed under an old save: let it go
@@ -353,9 +408,9 @@ function stepOnce(g, s) {
       resolveEvent(g, s, ev, p.index, k, 'c', p.who);
     }
   }
-  if (!s.event && !s.raid && s.pos.k === 'edge') maybeRaid(g, s, k);
-  if (!s.event && !s.raid && s.pos.k === 'edge' && k % TUNING.EVENT_EVERY === TUNING.EVENT_OFFSET && !maybeLove(g, s, k)) maybeEvent(g, s, k);
-  if (s.pos.k === 'edge' && !s.event && !s.raid) {
+  if (!s.event && !s.raid && !s.cave && s.pos.k === 'edge') maybeRaid(g, s, k);
+  if (!s.event && !s.raid && !s.cave && s.pos.k === 'edge' && k % TUNING.EVENT_EVERY === TUNING.EVENT_OFFSET && !maybeCave(g, s, k) && !maybeLove(g, s, k)) maybeEvent(g, s, k);
+  if (s.pos.k === 'edge' && !s.event && !s.raid && !s.cave) {
     const e = g.edges[s.pos.edge];
     const tile = legTile(e, s.pos.dir, s.pos.t);
     const cart = 0.6 + 0.4 * (s.res.cart / 100);
@@ -448,7 +503,8 @@ export function replay(g, decisions, toStep, heir = null, depart = false) {
     if (d.by !== 'p') continue;
     s = advanceTo(g, s, d.s);
     let c;
-    if (d.raid !== undefined) c = s.raid && s.raid.n === d.raid ? raidDo(g, s, d) : null;
+    if (d.cv !== undefined) c = caveDo(g, s, { a: d.cv, i: d.i });
+    else if (d.raid !== undefined) c = s.raid && s.raid.n === d.raid ? raidDo(g, s, d) : null;
     else if (d.tw !== undefined) c = s.town && s.town.node === d.tw ? (d.a === 'go' ? townLeave(g, s, d.i) : townDo(g, s, { a: d.a, i: d.i })) : null;
     else if (d.ev !== undefined) c = s.event && s.event.id === d.ev ? chooseEvent(g, s, d.i) : null;
     else c = choose(g, s, d.e, d.d);

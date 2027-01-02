@@ -26,7 +26,7 @@ The code is the truth for numbers and field formats (file headers document them)
 1. Time does the work. Missing a day is never a failure.
 2. Every visit has a surprise, even a 60-second one.
 3. One meaningful, permanent choice per visit.
-4. If the player is away, the crew decides by traits (forks, events, towns after 6 h). Exception: a night raid always waits; nothing moves or is consumed.
+4. If the player is away, the crew decides by traits (forks, events, towns after 6 h). Exceptions: a night raid, and someone already sent into the cave, always wait; nothing moves or is consumed. A cave nobody was sent into is passed by after 6 h.
 5. Soft failure only: no game over, no deaths, never a dead save. Someone who `leave`s only stops travelling.
 6. Simulation is lazy, pure, deterministic (see below).
 7. Biomes, not the real world, set the mood: no real dates, seasons or weather. In-game time comes from the step.
@@ -35,11 +35,11 @@ The code is the truth for numbers and field formats (file headers document them)
 ## How the simulation works (`js/sim.js`)
 - One step = 10 real minutes; 144 steps = a day. `tick` catches up on open, at most 3 days; the rest is dropped. A clock set backwards only re-anchors.
 - Step N uses `hash(seed, N)`, never a running RNG, no clock, no `Math.random`. Each kind of roll has its own salt (`SALT`, `WEATHER_SALT`, raid salts); never reuse one.
-- State functions return a new state (`advanceTo`, `choose`, `chooseEvent`, `townDo`, `townLeave`, `raidDo`) and `null` when the action is not allowed.
-- Order in a step: item effects, healing, crew takes over town/fork/event after 6 h, raid check, event slot (romance beat first), then weather mood, supplies, movement, milestones.
-- The caravan halts at a fork, town, event with choices, or raid. Junctions with one way out are passed.
+- State functions return a new state (`advanceTo`, `choose`, `chooseEvent`, `townDo`, `townLeave`, `raidDo`, `caveDo`) and `null` when the action is not allowed.
+- Order in a step: item effects, healing, crew takes over town/fork/event/cave after 6 h, raid check, event slot (cave first, then romance beat), then weather mood, supplies, movement, milestones.
+- The caravan halts at a fork, town, event with choices, raid or cave. Junctions with one way out are passed.
 - Every player and crew decision goes to `s.decisions`; `replay` must rebuild the journey from them. Crew picks read traits and hash only, never `res` or morale.
-- Game state `g` is the road graph (`buildGraph(generateWorld(seed))`). Tests may set `g.raids = false` or `g.deck`.
+- Game state `g` is the road graph (`buildGraph(generateWorld(seed))`). Tests may set `g.raids = false`, `g.caves = false` or `g.deck`.
 
 Time units differ, watch them:
 
@@ -66,6 +66,7 @@ Time units differ, watch them:
 | Visit screen | `visit.js`, `scene.js`, `sprites.js`, `data/visit-data.js` |
 | Campfire | `talk.js`, `campfire.js`, `campfolk.js`, `data/talk-data.js` |
 | Raids | `raid.js` (rules), `raidview.js`, `data/raid-data.js`, `data/raid-art.js` (generated) |
+| Mountain cave | `cave.js` (rules), `caveview.js`, `data/cave-data.js` |
 | Romance | `love.js`, `data/events-love.js` |
 | Endings, shelf | `ending.js`, `legacy.js`, `trophy.js`, `data/ending-data.js` |
 | First days | `onboarding.js`, `story.js`, `land.js` (milestones, road hints) |
@@ -81,6 +82,7 @@ Time units differ, watch them:
 - **Things and companions** (`items-data.js`): all in `s.items`; companions set a flag of the same id and leave after `days`. The lent "Oslík" is a second, temporary donkey, not the one pulling the wagon. Effects are in `BOON`.
 - **Towns:** market, rest, recruit, rumour, choice of road out. The crew runs errands after 6 h.
 - **Raids:** forest nights only, at most 3 a journey, due by progress. 7x7 puzzle with logs, crates, barrels and up to 2 guards; nothing on the outer ring; the dog adds one blocker. Maps have no spare piece.
+- **Mountain cave:** rare (mountain roads only, at most one a journey, about 1 journey in 5), only with more than 3 members. The player passes by or sends one fit member in; the crew alone always passes by. A 6x6 logic puzzle: numbers count neighbouring pits (8 ways), walking is 4 ways, loot is visible and never on a pit, every layout can be finished without guessing, the torch is the solver's path plus 3. Out early keeps the loot, a dead torch halves it. A fall loses the member who went in for good (they leave, nobody dies) and the loot. A scout anywhere in the crew checks one cell, a wright forgives one fall. Each move is a saved decision, so reloading takes nothing back.
 - **Campfire:** one new memory per 3 real hours from one member (`tellerOf`); each journey tells one of three chapters per role; hearing one out is an achievement. No effect on the sim.
 - **Romance:** at most one man-woman pair with relationship 2 per journey; beats in order from `s.flags` (`love-*`); `story` events are never drawn at random; one player choice before the confession.
 - **End:** title by losses and morale, chronicle, trophy on the shelf, one heir (person, item or coins) for the next journey.
@@ -107,7 +109,7 @@ Time units differ, watch them:
 **Item or companion:** `ITEMS` and, if it does something, `BOON` plus the code that reads it (`sim.js`, `supplies.js`, `town.js`); optionally an epilogue line and `KEEPSAKE` art (`scene.js`).
 
 ## Code invariants
-- Save shape change: bump `SAVE_VERSION` (now 16), add a migration, extend `validate` (`state.js`).
+- Save shape change: bump `SAVE_VERSION` (now 17), add a migration, extend `validate` (`state.js`).
 - The stored save is packed (`pack.js`): a new journal field goes into `EXTRA`, a new decision shape into both packers.
 - Map output change: bump `WORLD_VERSION` (now 2); `generateWorld(seed, { ver })` must still build older maps.
 - Editing the event deck must not strand saves.

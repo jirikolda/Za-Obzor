@@ -94,6 +94,13 @@
       <button type="button" id="event-go" disabled>Rozhodnout</button>
       <p class="fork-note">Volba je trvalá.</p>
     </section>
+    <section class="fork" id="cave" aria-labelledby="cave-title" hidden>
+      <div class="fork-head">
+        <strong id="cave-title">Jeskyně ve skále</strong>
+      </div>
+      <p class="fork-sub" id="cave-timer"></p>
+      <div id="cave-choice"></div>
+    </section>
     <section class="fork town" id="town" aria-labelledby="town-title" hidden>
       <div class="fork-head">
         <strong id="town-title">Město</strong>
@@ -237,6 +244,13 @@
       <h2 id="raidboard-title">Noční přepadení</h2>
     </div>
     <div id="raid-body"></div>
+  </section>
+
+  <section class="sheet" id="caveboard" role="alertdialog" aria-modal="true" aria-labelledby="caveboard-title" hidden>
+    <div class="sheet-head">
+      <h2 id="caveboard-title">Jeskyně ve skále</h2>
+    </div>
+    <div id="cave-body"></div>
   </section>
 
   <section class="sheet" id="camp" role="dialog" aria-modal="true" aria-labelledby="camp-title" hidden>

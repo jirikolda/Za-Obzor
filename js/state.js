@@ -3,7 +3,7 @@
 import { generateCrew } from './crew.js';
 import { pack, unpack } from './pack.js';
 
-export const SAVE_VERSION = 16;
+export const SAVE_VERSION = 17;
 export const WORLD_VERSION = 2; // bump when worldgen output changes, and keep generateWorld able to build the older ones
 export const STEPS_PER_DAY = 144; // one step is 10 minutes
 export const SAVE_KEY = 'dlouha-cesta.save';
@@ -33,6 +33,7 @@ export function blankState(seed, nowMs) {
     raid: null, // { n, since } while the caravan waits for the player to defend the camp (raid.js)
     raids: 0, // raids that have happened or were skipped, at most RAID.AT.length
     raidEnd: 0, // step the last raid was settled
+    cave: null, // { since, who, scout, wright, moves } at the mountain cave; who = -1 until someone is sent in (cave.js)
     items: [], // keepsakes collected from events (js/data/items-data.js)
     heir: null, // what was brought from the last journey (js/ending.js `heirOptions`)
     ground: {}, // travelling steps per biome id: { [biome]: steps }
@@ -84,6 +85,8 @@ export const MIGRATIONS = {
   14: (r) => ({ ...r, v: 15, raid: null, raids: 0, raidEnd: 0 }),
   // 15 -> 16: journal records note what they did to the stores (`fx`). Older records stay without it.
   15: (r) => ({ ...r, v: 16 }),
+  // 16 -> 17: the mountain cave.
+  16: (r) => ({ ...r, v: 17, cave: null }),
 };
 
 const isNum = (x) => typeof x === 'number' && Number.isFinite(x);
@@ -99,6 +102,7 @@ export function validate(s) {
     (s.wait === null || (s.wait && isNum(s.wait.node) && isNum(s.wait.since))) &&
     typeof s.arrived === 'boolean' &&
     (s.raid === null || (s.raid && isNum(s.raid.n) && isNum(s.raid.since))) && isNum(s.raids) && isNum(s.raidEnd) &&
+    (s.cave === null || (s.cave && isNum(s.cave.since) && isNum(s.cave.who) && Array.isArray(s.cave.moves))) &&
     (s.event === null || (s.event && typeof s.event.id === 'string' && isNum(s.event.since))) && !!s.evs && typeof s.evs === 'object' &&
     (s.town === null || (s.town && isNum(s.town.node) && isNum(s.town.since) && Array.isArray(s.town.done) && (!s.town.depart || (Array.isArray(s.pool) && s.pool.every(validMember))))) &&
     !!s.towns && typeof s.towns === 'object' && Array.isArray(s.heard) && isNum(s.seen) && Array.isArray(s.tips) && Array.isArray(s.items) && !!s.flags && typeof s.flags === 'object' && !!s.ground && typeof s.ground === 'object' && !!s.marks && typeof s.marks === 'object' && typeof s.heir === 'object' && !!s.talk && isNum(s.talk.at) && !!s.talk.n && typeof s.talk.n === 'object' &&

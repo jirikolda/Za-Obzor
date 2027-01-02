@@ -2,7 +2,7 @@
 // only the three lists that grow with the journey are packed:
 //   trail      "2315:rrd(5)l": the first tile, then one letter per step (r, l, d, u) or the difference in parentheses
 //   journal    [step - previous step, t, n, ...values of EXTRA[t]]
-//   decisions  [step - previous step, 'r', node, edge, dir, w?] | [.., 'e', event, choice, w?] | [.., 't', town, a, i, w?] | [.., 'x', raid, walls, guards]
+//   decisions  [step - previous step, 'r', node, edge, dir, w?] | [.., 'e', event, choice, w?] | [.., 't', town, a, i, w?] | [.., 'x', raid, walls, guards] | [.., 'v', cave action, cell or member, 1 if the crew]
 //              `w` is present exactly when the crew decided.
 // Unpacking leaves unpacked input alone, so saves from before version 11 load too.
 
@@ -17,7 +17,7 @@ export function unpackTrail(text) {
 }
 
 // The fields a journal record carries besides { s, t, n }, per type, in packed order.
-const EXTRA = { ev: ['w', 'w2', 'open', 'fx'], evr: ['c', 'by', 'w', 'w2', 'fx'], fork: ['o'], tgo: ['by'], tact: ['a', 'by', 'i', 'fx'], raidr: ['c', 'fx'], bye: ['c', 'fx'], used: ['fx'], mark: ['fx'] };
+const EXTRA = { ev: ['w', 'w2', 'open', 'fx'], evr: ['c', 'by', 'w', 'w2', 'fx'], fork: ['o'], tgo: ['by'], tact: ['a', 'by', 'i', 'fx'], raidr: ['c', 'fx'], bye: ['c', 'fx'], used: ['fx'], mark: ['fx'], caver: ['w', 'c', 'fx'] };
 
 // Missing trailing values are dropped; a missing one in the middle would come back as absent (JSON writes null).
 const trim = (row) => { while (row.length && row[row.length - 1] === undefined) row.pop(); return row; };
@@ -47,6 +47,7 @@ function packDecisions(list) {
     const d = c.s - last;
     last = c.s;
     if (c.raid !== undefined) return [d, 'x', c.raid, c.w, c.g];
+    if (c.cv !== undefined) return trim([d, 'v', c.cv, c.i, ...(c.by === 'c' ? [1] : [])]);
     if (c.tw !== undefined) return trim([d, 't', c.tw, c.a, c.i, ...(c.by === 'c' ? [c.w] : [])]);
     const row = c.ev !== undefined ? [d, 'e', c.ev, c.i] : [d, 'r', c.n, c.e, c.d];
     return c.by === 'c' ? [...row, c.w] : row;
@@ -60,6 +61,7 @@ function unpackDecisions(list) {
     const [d, kind, ...v] = row, s = (last += d);
     const crew = (w) => (w === undefined ? { by: 'p' } : { by: 'c', w });
     if (kind === 'x') return { s, raid: v[0], w: v[1], g: v[2], by: 'p' };
+    if (kind === 'v') return { s, cv: v[0], ...(v[1] !== undefined && v[1] !== null ? { i: v[1] } : {}), by: v[2] ? 'c' : 'p' };
     if (kind === 'r') return { s, n: v[0], e: v[1], d: v[2], ...crew(v[3]) };
     if (kind === 'e') return { s, ev: v[0], i: v[1], ...crew(v[2]) };
     const [tw, a, i, w] = v;
