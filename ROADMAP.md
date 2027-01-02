@@ -14,7 +14,7 @@ The code is the truth for numbers and field formats (file headers document them)
 - Commit straight to `main` unless told otherwise. Publish the artifact only when asked.
 - Test logic in Node; take screenshots only for visual changes.
 - `npm test` must pass (`node --test test/` fails on Node 22). `fx: slanted weather` corner coverage is flaky (`Math.random`).
-- Keep this file current when behaviour, invariants or tools change.
+- **Definition of done:** every new or changed feature that affects how the game works must be written into this file as part of the same task, in the same commit or push. A task is not finished until this file matches the game (rules, systems, code map, invariants, tools).
 
 ## Tech and running
 - Plain HTML/CSS/JS ES modules. No framework, build step, backend or npm dependencies. `package.json` needs `"type": "module"`.
