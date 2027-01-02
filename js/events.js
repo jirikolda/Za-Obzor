@@ -1,7 +1,7 @@
 // Event engine. Pure: no DOM, no clock, no Math.random. The deck is data (js/data/events.js); this file only
 // decides which event fits the moment, who it happens to, what a choice does, and how the text reads.
 //
-// Event shape (all strings are Czech, see ROADMAP "Czech grammar with English names"):
+// Event shape (all strings are Czech, see ROADMAP "Czech text rules"):
 //   id        unique kebab-case string, stored in saves and the journal
 //   cs        the text; placeholders below
 //   when      conditions, all optional, all must hold:
